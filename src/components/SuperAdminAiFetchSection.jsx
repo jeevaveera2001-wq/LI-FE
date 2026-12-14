@@ -10,11 +10,17 @@ export default function SuperAdminAiFetchSection({ showToast }) {
   const [fetchedAt, setFetchedAt] = useState('');
   const [publishedIds, setPublishedIds] = useState(() => new Set());
 
+  const apiBase =
+    import.meta.env.VITE_API_URL ||
+    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? '/api'
+      : 'https://li-be.onrender.com/api');
+
   const handleFetchOfficial = async () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await axios.get('/api/ai-fetch/tournaments', {
+      const res = await axios.get(`${apiBase}/ai-fetch/tournaments`, {
         params: { game: gameFilter, type: typeFilter }
       });
       if (res.data?.success) {

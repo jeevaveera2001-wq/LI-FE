@@ -12,10 +12,16 @@ export default function SuperAdminSocialSearcher({ showToast }) {
   const [targetSlot, setTargetSlot] = useState(1);
   const [lastUpdated, setLastUpdated] = useState('');
 
+  const apiBase =
+    import.meta.env.VITE_API_URL ||
+    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? '/api'
+      : 'https://li-be.onrender.com/api');
+
   const loadHourlyIndiaFeed = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('/api/ai-fetch/social-research/latest');
+      const res = await axios.get(`${apiBase}/ai-fetch/social-research/latest`);
       if (res.data?.success) {
         setResults(Array.isArray(res.data.results) ? res.data.results : []);
         setCounts({
@@ -51,7 +57,7 @@ export default function SuperAdminSocialSearcher({ showToast }) {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await axios.get('/api/ai-fetch/social-research', {
+      const res = await axios.get(`${apiBase}/ai-fetch/social-research`, {
         params: { platform, query: activeQuery }
       });
       if (res.data?.success) {

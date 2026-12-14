@@ -3,7 +3,7 @@ import DashboardPage from './DashboardPage';
 import SuperAdminAiFetchSection from './SuperAdminAiFetchSection';
 import SuperAdminSocialSearcher from './SuperAdminSocialSearcher';
 import SuperAdminInstagramStudio from './SuperAdminInstagramStudio';
-import { DEFAULT_GAMES_CATALOG } from '../utils/gamesCatalog';
+import { DEFAULT_GAMES_CATALOG, GAMES_CATALOG_VERSION } from '../utils/gamesCatalog';
 import { sendSuperAdminVipInviteEmail, sendTournamentReminderEmail, sendTournamentResultsEmail, sendTournamentApprovalEmail } from '../utils/emailService';
 import { validateLiveStreamUrl, getYouTubeEmbedUrl } from '../utils/urlValidator';
 import { DEFAULT_CARD_SLOTS, getCardSlotsFromStorage, saveCardSlot, resetCardSlot } from '../utils/broadcastSlots';
@@ -6847,7 +6847,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                               const updatedGames = currentList.map((g) =>
                                 (g.id || g.name) === (gameItem.id || gameItem.name) ? { ...g, approved: !isApproved } : g
                               );
-                              const nextSettings = { ...platformSettings, games: updatedGames };
+                              const nextSettings = { ...platformSettings, gamesCatalogVersion: GAMES_CATALOG_VERSION, games: updatedGames };
                               setPlatformSettings(nextSettings);
                               try {
                                 localStorage.setItem('lt_platform_settings', JSON.stringify(nextSettings));

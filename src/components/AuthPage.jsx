@@ -830,10 +830,10 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
         </button>
       </div>
 
-      {/* Main Glossy Card - Compact, Professional & Centered */}
+      {/* Main Glossy Card - Compact on Mobile, Centered */}
       <div
-        style={{ maxWidth: '410px', width: '100%' }}
-        className="relative z-10 mx-auto my-auto rounded-2xl backdrop-blur-2xl bg-neutral-950/75 border border-white/20 p-5 sm:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_30px_rgba(168,137,78,0.2)] overflow-hidden"
+        style={{ maxWidth: '390px', width: '100%' }}
+        className="relative z-10 mx-auto my-auto rounded-2xl backdrop-blur-2xl bg-neutral-950/75 border border-white/20 p-4 sm:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_30px_rgba(168,137,78,0.2)] overflow-hidden"
       >
         {/* Subtle Golden Glow Line at Card Top */}
         <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-gold-primary/90 to-transparent" />
@@ -851,15 +851,15 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
         </button>
 
         {/* Brand Header */}
-        <div className="flex flex-col items-center text-center mb-4 pt-1">
+        <div className="flex flex-col items-center text-center mb-3 sm:mb-4 pt-0.5">
           <img
             src="/assets/lt_wordmark_custom.png"
             alt="LiveTournaments.in Logo"
-            style={{ maxHeight: '38px', width: 'auto' }}
+            style={{ maxHeight: '32px', width: 'auto' }}
             className="object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] cursor-pointer hover:opacity-90 transition-opacity"
             onClick={onNavigateHome}
           />
-          <p className="mt-1.5 text-[10px] uppercase tracking-widest text-gold-light/90 font-semibold">
+          <p className="mt-1 text-[9.5px] sm:text-[10px] uppercase tracking-widest text-gold-light/90 font-semibold">
             Official Esports Championship Hub
           </p>
         </div>

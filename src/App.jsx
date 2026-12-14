@@ -188,7 +188,9 @@ export default function App() {
     return 'home';
   });
 
-  // Global Loaders State
+  // Global Loaders & Live Update Detection State
+  const APP_VERSION = '2026.12.14.2';
+  const [updateAvailableInfo, setUpdateAvailableInfo] = useState(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showLoadersModal, setShowLoadersModal] = useState(false);
@@ -351,10 +353,52 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // Poll /version.json so every connected user gets an instant "Update Available" banner
+  useEffect(() => {
+    const checkVersion = () => {
+      fetch('/version.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.version && data.version !== APP_VERSION) {
+            setUpdateAvailableInfo(data);
+          }
+        })
+        .catch(() => {});
+    };
+    checkVersion();
+    const timer = setInterval(checkVersion, 60 * 1000);
+    window.addEventListener('focus', checkVersion);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', checkVersion);
+    };
+  }, []);
+
   return (
     <ErrorBoundary>
       {/* 3. Top Progress Bar for Page Navigation & Transitions */}
       <TopProgressBar active={isNavigating || isRefreshing} />
+
+      {/* Live App Update Banner for All Users */}
+      {updateAvailableInfo && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[120] max-w-md w-[92%] bg-black text-white border border-gold-primary rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-black text-gold-primary uppercase tracking-wider">🚀 Update Available</p>
+            <p className="text-[11px] text-gray-300 truncate">
+              {updateAvailableInfo.notes || 'New features & live tournament updates are ready.'}
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              try { localStorage.removeItem('lt_platform_settings'); } catch (e) {}
+              window.location.reload();
+            }}
+            className="px-3.5 py-1.5 rounded-xl bg-gold-primary hover:bg-gold-light text-black text-xs font-black uppercase shrink-0 cursor-pointer"
+          >
+            Update
+          </button>
+        </div>
+      )}
 
       <div className="flex min-h-screen flex-col antialiased MQe55a_variable ExPGsG_variable JZWkmW_variable Ia0HiG_variable eSu7da_variable wat7GG_variable n_j4Eq_variable gsYqIG_variable">
         <a className="skip-link primary-bold-s14-lh120 webview-hide" href="#main-content">

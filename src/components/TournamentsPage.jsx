@@ -10,9 +10,55 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
   const [reportingTarget, setReportingTarget] = useState(null);
 
   useEffect(() => {
-    const handleSync = () => {
-      setLiveTournaments(loadLiveTournaments());
+    const apiBase =
+      import.meta.env.VITE_API_URL ||
+      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? '/api'
+        : 'https://li-be.onrender.com/api');
+
+    const loadAllWithRemote = () => {
+      const localList = loadLiveTournaments();
+      setLiveTournaments(localList);
+      fetch(`${apiBase}/ai-fetch/tournaments?game=ALL`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.success && Array.isArray(data.tournaments) && data.tournaments.length > 0) {
+            const fetched = data.tournaments.map((item) => {
+              const g = (item.game || '').toUpperCase();
+              const cat = g.includes('PUBG') ? 'PUBG' : g.includes('FREE') ? 'FREEFIRE' : g.includes('VALORANT') ? 'OTHER' : 'BGMI';
+              return {
+                id: item.id,
+                title: item.title,
+                game: item.game || 'BGMI',
+                category: cat,
+                badge: '🔥 OFFICIAL INDIA 2027',
+                badgeColor: 'bg-amber-500 text-black font-extrabold',
+                schedule: item.dateWindow || 'Dec 14, 2026 – Dec 30, 2027',
+                prizePool: item.prizePool || 'Official Prize Pool',
+                squadType: item.format || 'Squad',
+                format: item.format || 'Squad Battle Royale',
+                map: 'Official Circuit',
+                entryFee: 'OFFICIAL ENTRY',
+                slots: 'Open Registration',
+                image: item.cardImage || '/assets/tournament_bgmi_showdown_4k.jpg',
+                organizer: item.sourceName || 'Official Esports',
+                channelLink: item.sourceUrl || '',
+                sourceUrl: item.sourceUrl || '',
+                type: 'TOURNAMENT',
+                isLive: true
+              };
+            });
+            setLiveTournaments((prev) => {
+              const seen = new Set(prev.map((x) => x.id));
+              return [...prev, ...fetched.filter((x) => !seen.has(x.id))];
+            });
+          }
+        })
+        .catch(() => {});
     };
+
+    loadAllWithRemote();
+    const handleSync = () => loadAllWithRemote();
     window.addEventListener('storage', handleSync);
     window.addEventListener('lt_hosting_requested', handleSync);
     window.addEventListener('lt_room_requested', handleSync);

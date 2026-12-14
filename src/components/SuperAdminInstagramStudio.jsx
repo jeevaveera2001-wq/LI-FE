@@ -74,10 +74,16 @@ export default function SuperAdminInstagramStudio({
     );
   };
 
+  const apiBase =
+    import.meta.env.VITE_API_URL ||
+    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? '/api'
+      : 'https://li-be.onrender.com/api');
+
   const handleGatherFromChannels = async () => {
     setGathering(true);
     try {
-      const res = await axios.get('/api/ai-fetch/social-research', {
+      const res = await axios.get(`${apiBase}/ai-fetch/social-research`, {
         params: { platform: 'both', query: 'BGMI Free Fire PUBG Mobile India tournament live' }
       });
       if (res.data?.success) {
@@ -159,7 +165,7 @@ export default function SuperAdminInstagramStudio({
   const handleVerifyAndPublish = async (post) => {
     setPublishingId(post.id);
     try {
-      const res = await axios.post('/api/instagram/publish', {
+      const res = await axios.post(`${apiBase}/instagram/publish`, {
         igBusinessId: igConfig.igBusinessId,
         accessToken: igConfig.accessToken,
         mediaType: post.type,

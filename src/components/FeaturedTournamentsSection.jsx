@@ -45,13 +45,20 @@ export function loadLiveTournaments() {
       slots: `${item.registeredSquads || 1} / ${item.slotCap || 25} Squads`,
       image: item.thumbnail || '/assets/tournament_bgmi_showdown_4k.jpg',
       organizer: item.organizer || item.hostUser || 'Verified Organizer',
-      channelLink: item.channelLink || '',
+      channelLink: item.channelLink || item.sourceUrl || '',
+      instagramUrl: item.instagramUrl || '',
+      sourceUrl: item.sourceUrl || '',
       roomCode: item.roomCode || '',
       roomPass: item.roomPass || '',
       type: item.type || 'TOURNAMENT',
       isLive: true
     });
   };
+
+  try {
+    const adminFeatured = JSON.parse(localStorage.getItem('lt_admin_featured_requests') || '[]');
+    if (Array.isArray(adminFeatured)) adminFeatured.forEach(addUnique);
+  } catch (e) {}
 
   try {
     const adminReqs = JSON.parse(localStorage.getItem('lt_admin_hosting_requests') || '[]');
@@ -85,6 +92,51 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
   const [spotlightTourney, setSpotlightTourney] = useState(null);
   const [reportingTarget, setReportingTarget] = useState(null);
   const [liveTournaments, setLiveTournaments] = useState(() => loadLiveTournaments());
+
+  useEffect(() => {
+    const apiBase =
+      import.meta.env.VITE_API_URL ||
+      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? '/api'
+        : 'https://li-be.onrender.com/api');
+
+    fetch(`${apiBase}/ai-fetch/tournaments?game=ALL`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.tournaments) && data.tournaments.length > 0) {
+          const fetched = data.tournaments.map((item) => {
+            const g = (item.game || '').toUpperCase();
+            const cat = g.includes('PUBG') ? 'PUBG' : g.includes('FREE') ? 'FREEFIRE' : g.includes('VALORANT') ? 'OTHER' : 'BGMI';
+            return {
+              id: item.id,
+              title: item.title,
+              game: item.game || 'BGMI',
+              category: cat,
+              badge: '🔥 OFFICIAL INDIA 2027',
+              badgeColor: 'bg-amber-500 text-black font-extrabold',
+              schedule: item.dateWindow || 'Dec 14, 2026 – Dec 30, 2027',
+              prizePool: item.prizePool || 'Official Prize Pool',
+              squadType: item.format || 'Squad',
+              format: item.format || 'Squad Battle Royale',
+              map: 'Official Circuit',
+              entryFee: 'OFFICIAL ENTRY',
+              slots: 'Open Registration',
+              image: item.cardImage || '/assets/tournament_bgmi_showdown_4k.jpg',
+              organizer: item.sourceName || 'Official Esports',
+              channelLink: item.sourceUrl || '',
+              sourceUrl: item.sourceUrl || '',
+              type: 'TOURNAMENT',
+              isLive: true
+            };
+          });
+          setLiveTournaments((prev) => {
+            const seen = new Set(prev.map((x) => x.id));
+            return [...prev, ...fetched.filter((x) => !seen.has(x.id))];
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleFilterChange = (filter) => {
     setIsFiltering(true);

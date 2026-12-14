@@ -234,28 +234,28 @@ export default function TournamentRegistrationPage({ tourney, onNavigate, curren
     <div className="min-h-screen bg-[#F6F7F9] text-gray-900 pb-20">
       
       {/* Top Header Breadcrumb Bar */}
-      <div className="bg-[#111217] text-white border-b border-white/10 py-4 px-4 sm:px-8 sticky top-0 z-30 shadow-md">
+      <div className="bg-[#111217] text-white border-b border-white/10 py-2.5 px-3 sm:py-4 sm:px-8 sticky top-0 z-30 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <button
             onClick={() => onNavigate && onNavigate('tournaments')}
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-300 hover:text-gold-primary transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-300 hover:text-gold-primary transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-            <span>Back to All Tournaments</span>
+            <span className="material-symbols-outlined text-[16px] sm:text-[18px]">arrow_back</span>
+            <span>Back</span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-gray-400">
-            <span className="text-gold-primary font-bold">MATCH REGISTRATION PORTAL</span>
+          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-mono text-gray-400">
+            <span className="text-gold-primary font-bold">REGISTRATION</span>
             <span>&bull;</span>
             <span className="text-white">{activeTourney.category}</span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-8">
         
         {/* Page Title & Status */}
-        <div className="mb-8">
+        <div className="mb-4 sm:mb-8">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-gold-primary text-black">
               Official Match Registration

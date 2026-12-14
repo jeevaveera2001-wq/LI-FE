@@ -57,13 +57,19 @@ export const DEFAULT_GAMES_CATALOG = [
   }
 ];
 
+export const GAMES_CATALOG_VERSION = 2;
+
 export function getManagedGamesList() {
   if (typeof window === 'undefined') return DEFAULT_GAMES_CATALOG;
   try {
     const saved = localStorage.getItem('lt_platform_settings');
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed.games) && parsed.games.length > 0) {
+      if (
+        parsed.gamesCatalogVersion === GAMES_CATALOG_VERSION &&
+        Array.isArray(parsed.games) &&
+        parsed.games.length > 0
+      ) {
         return parsed.games;
       }
     }
