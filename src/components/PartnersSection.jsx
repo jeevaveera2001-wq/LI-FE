@@ -1,6 +1,29 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 export default function PartnersSection({ onNavigate }) {
+  const [approvedPartners, setApprovedPartners] = useState([]);
+
+  const loadApprovedPartners = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('lt_admin_partner_hostings') || '[]');
+      if (Array.isArray(saved)) {
+        setApprovedPartners(saved.filter((p) => p && p.status === 'APPROVED'));
+      }
+    } catch (e) {
+      setApprovedPartners([]);
+    }
+  };
+
+  useEffect(() => {
+    loadApprovedPartners();
+    window.addEventListener('storage', loadApprovedPartners);
+    window.addEventListener('lt_partner_updated', loadApprovedPartners);
+    return () => {
+      window.removeEventListener('storage', loadApprovedPartners);
+      window.removeEventListener('lt_partner_updated', loadApprovedPartners);
+    };
+  }, []);
+
   const handlePartnerClick = (e) => {
     e.preventDefault();
     if (onNavigate) {
@@ -33,13 +56,58 @@ export default function PartnersSection({ onNavigate }) {
             </div>
           </div>
 
+          {/* Approved Official Partners Showcase (Populated only after Super Admin approval) */}
+          {approvedPartners.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {approvedPartners.map((partner) => (
+                <div
+                  key={partner.id}
+                  className="rounded-2xl bg-white p-5 border border-gold-primary/30 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+                        ✓ Super Admin Approved Partner
+                      </span>
+                      {partner.date && (
+                        <span className="text-[10px] text-gray-400 font-mono">{partner.date}</span>
+                      )}
+                    </div>
+                    <h3 className="text-base font-black text-dark-default uppercase tracking-tight">
+                      {partner.brand || partner.organization || partner.title}
+                    </h3>
+                    <p className="text-xs font-semibold text-[#C5A059]">
+                      {partner.type || 'Official Championship Partner'}
+                    </p>
+                    {partner.proposal && (
+                      <p className="text-xs text-gray-600 line-clamp-2">{partner.proposal}</p>
+                    )}
+                  </div>
+                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+                    <span>{partner.budget || partner.prizePool || 'Official Partner'}</span>
+                    {partner.website && partner.website !== 'N/A' && (
+                      <a
+                        href={partner.website.startsWith('http') ? partner.website : `https://${partner.website}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-gold-primary font-bold hover:underline"
+                      >
+                        Visit &rarr;
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="my-4 flex items-center justify-between rounded-2xl bg-white p-6 shadow-sm border border-[#EBEBEB] max-md:flex-col max-md:text-center gap-5">
             <div className="flex flex-col gap-1">
               <p className="primary-bold-s16-lh120 text-dark-default uppercase">
                 Official Partnership &amp; Direct Sponsorship Portal
               </p>
               <p className="primary-regular-s14-lh120 text-[#6B6B6B] max-w-2xl">
-                Interested in sponsoring or partnering with official LiveTournaments.in events and broadcast seasons? Submit your official proposal directly to our Admin command team on the dedicated partnership page.
+                Interested in sponsoring or partnering with official LiveTournaments.in events and broadcast seasons? Submit your official proposal directly to our Admin command team for Super Admin approval.
               </p>
             </div>
             <button

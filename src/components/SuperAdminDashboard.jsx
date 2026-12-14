@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import DashboardPage from './DashboardPage';
+import SuperAdminAiFetchSection from './SuperAdminAiFetchSection';
+import SuperAdminSocialSearcher from './SuperAdminSocialSearcher';
+import SuperAdminInstagramStudio from './SuperAdminInstagramStudio';
+import { DEFAULT_GAMES_CATALOG } from '../utils/gamesCatalog';
 import { sendSuperAdminVipInviteEmail, sendTournamentReminderEmail, sendTournamentResultsEmail, sendTournamentApprovalEmail } from '../utils/emailService';
 import { validateLiveStreamUrl, getYouTubeEmbedUrl } from '../utils/urlValidator';
 import { DEFAULT_CARD_SLOTS, getCardSlotsFromStorage, saveCardSlot, resetCardSlot } from '../utils/broadcastSlots';
@@ -2281,8 +2285,16 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
   };
 
   const handleApprovePartner = (id) => {
-    setPartnerHostingRequests(prev => prev.map(p => p.id === id ? { ...p, status: 'APPROVED' } : p));
-    showToast('✅ Partner Hosting License Granted & Tournament Published!');
+    setPartnerHostingRequests(prev => {
+      const updated = prev.map(p => p.id === id ? { ...p, status: 'APPROVED' } : p);
+      try {
+        localStorage.setItem('lt_admin_partner_hostings', JSON.stringify(updated));
+        window.dispatchEvent(new Event('storage'));
+        window.dispatchEvent(new Event('lt_partner_updated'));
+      } catch (e) {}
+      return updated;
+    });
+    showToast('✅ Partner Approved & Showcased in Partners Section!');
   };
   const handleRejectPartner = (id) => {
     setPartnerHostingRequests(prev => prev.filter(p => p.id !== id));
@@ -2664,6 +2676,33 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             )}
           </button>
 
+          {/* 3b. AI Fetch (Official India Live & Upcoming) */}
+          <button
+            onClick={() => { setActiveTab('ai-fetch'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'ai-fetch' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">travel_explore</span>
+            <span className="flex-1 text-left">AI Fetch (India Live)</span>
+          </button>
+
+          {/* 3c. Social Media Searcher (YouTube & Instagram) */}
+          <button
+            onClick={() => { setActiveTab('social-research'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'social-research' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-red-500">manage_search</span>
+            <span className="flex-1 text-left">Social Searcher</span>
+          </button>
+
+          {/* 3d. Instagram Studio */}
+          <button
+            onClick={() => { setActiveTab('instagram-studio'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'instagram-studio' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-pink-600">photo_camera</span>
+            <span className="flex-1 text-left">Instagram Studio</span>
+          </button>
+
           {/* 4. Contact Us Inquiries */}
           <button
             onClick={() => { setActiveTab('contact-requests'); setSidebarOpen(false); }}
@@ -2898,6 +2937,30 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
               {pendingResultsCount}
             </span>
           )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab('ai-fetch')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'ai-fetch' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+        >
+          <span className="material-symbols-outlined text-[14px] text-[#C5A059]">travel_explore</span>
+          <span>AI Fetch</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('social-research')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'social-research' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+        >
+          <span className="material-symbols-outlined text-[14px] text-red-500">manage_search</span>
+          <span>Social Searcher</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('instagram-studio')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'instagram-studio' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+        >
+          <span className="material-symbols-outlined text-[14px] text-pink-600">photo_camera</span>
+          <span>Instagram</span>
         </button>
 
         <button
@@ -3664,6 +3727,32 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                             </button>
                           </div>
                         )}
+                        {req.prizeBreakdown && (
+                          <p className="text-[10px] text-gray-600"><strong className="text-gray-800">Prize Split:</strong> {req.prizeBreakdown}</p>
+                        )}
+                        {req.hostUpi && (
+                          <p className="text-[10px] text-emerald-700 font-mono"><strong>Host UPI:</strong> {req.hostUpi}</p>
+                        )}
+                        {req.rules && (
+                          <p className="text-[10px] text-gray-600"><strong className="text-gray-800">Rules:</strong> {req.rules}</p>
+                        )}
+                        {req.cutoffInfo && (
+                          <p className="text-[10px] text-gray-600"><strong className="text-gray-800">Cutoff/ID:</strong> {req.cutoffInfo}</p>
+                        )}
+                        {(req.lobbyLink || req.instagramUrl) && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            {req.lobbyLink && (
+                              <a href={req.lobbyLink} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold hover:underline">
+                                Captain Group ↗
+                              </a>
+                            )}
+                            {req.instagramUrl && (
+                              <a href={req.instagramUrl.startsWith('http') ? req.instagramUrl : `https://instagram.com/${req.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-pink-50 text-pink-700 border border-pink-200 text-[9px] font-bold hover:underline">
+                                Instagram ↗
+                              </a>
+                            )}
+                          </div>
+                        )}
                         {req.paymentRef && (
                           <p className="text-[9px] text-gray-400 font-mono">Ref: {req.paymentRef}</p>
                         )}
@@ -4172,10 +4261,10 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                       <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${part.status === 'APPROVED' ? 'bg-emerald-50 text-[#059669]' : 'bg-amber-50 text-[#D97706]'}`}>{part.status}</span>
                     </div>
                     <h4 className="text-[13px] font-bold text-[#1F2937]">{part.title}</h4>
-                    <p className="text-[11px] font-bold text-[#C5A059]">{part.organization}</p>
+                    <p className="text-[11px] font-bold text-[#C5A059]">{part.brand || part.organization}</p>
                     <div className="text-[10px] text-[#6B7280] space-y-0.5 bg-[#F3F4F6] p-2 rounded-[6px]">
-                      <p><strong>Prize Pool:</strong> <span className="text-[#059669] font-bold">{part.prizePool}</span></p>
-                      <p><strong>Dates:</strong> {part.dates}</p>
+                      <p><strong>Budget / Prize:</strong> <span className="text-[#059669] font-bold">{part.budget || part.prizePool || 'Official Partner'}</span></p>
+                      <p><strong>Contact / Dates:</strong> {part.contactPerson ? `${part.contactPerson} (${part.email || part.phone || ''})` : part.dates}</p>
                     </div>
                   </div>
                   {part.status === 'PENDING' ? (
@@ -5862,6 +5951,22 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         {/* ========================================================
             VIEW 3: RESULT VERIFIER (OFFICIAL POST-MATCH CERTIFICATION)
             ======================================================== */}
+        {activeTab === 'ai-fetch' && (
+          <SuperAdminAiFetchSection showToast={showToast} />
+        )}
+
+        {activeTab === 'social-research' && (
+          <SuperAdminSocialSearcher showToast={showToast} />
+        )}
+
+        {activeTab === 'instagram-studio' && (
+          <SuperAdminInstagramStudio
+            hostingRequests={hostingRequests}
+            scrimRequests={scrimRequests}
+            showToast={showToast}
+          />
+        )}
+
         {(activeTab === 'result-verifier' || activeTab === 'all-in-one') && (
           <section className="bg-white rounded-[16px] p-5 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)] space-y-4 animate-fade-in">
             {/* Header */}
@@ -6702,6 +6807,63 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                     </div>
                     <p className="text-[10px] text-gray-500">30-day VIP broadcast and premier match hub license.</p>
                   </div>
+                </div>
+              </div>
+
+              {/* LT.IN 27 Games Visibility & Approval Manager */}
+              <div className="bg-[#F9FAFB] rounded-[14px] border border-[#E5E7EB] p-3.5 sm:p-5 space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-200">
+                  <div>
+                    <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[16px] text-[#C5A059]">sports_esports</span>
+                      LT.IN 27 Games — Super Admin Approval Control
+                    </h4>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Only <strong>BGMI, PUBG, Free Fire, and Chess.com</strong> are visible by default. Approve additional titles below to showcase them in LT.IN 27 Games.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {(Array.isArray(platformSettings.games) && platformSettings.games.length > 0 ? platformSettings.games : DEFAULT_GAMES_CATALOG).map((gameItem) => {
+                    const isApproved = gameItem.approved !== false;
+                    return (
+                      <div key={gameItem.id || gameItem.name} className="bg-white rounded-xl border border-gray-200 p-3 flex flex-col justify-between gap-2.5 shadow-xs">
+                        <div className="flex items-center gap-2.5">
+                          <img src={gameItem.logo} alt={gameItem.name} className="size-10 rounded-lg object-cover bg-gray-100 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-gray-900 truncate">{gameItem.name}</p>
+                            <p className="text-[10px] text-gray-500">{gameItem.genre}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${isApproved ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500 border border-gray-200'}`}>
+                            {isApproved ? 'APPROVED • LIVE' : 'HIDDEN'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentList = Array.isArray(platformSettings.games) && platformSettings.games.length > 0 ? platformSettings.games : DEFAULT_GAMES_CATALOG;
+                              const updatedGames = currentList.map((g) =>
+                                (g.id || g.name) === (gameItem.id || gameItem.name) ? { ...g, approved: !isApproved } : g
+                              );
+                              const nextSettings = { ...platformSettings, games: updatedGames };
+                              setPlatformSettings(nextSettings);
+                              try {
+                                localStorage.setItem('lt_platform_settings', JSON.stringify(nextSettings));
+                                window.dispatchEvent(new Event('lt_platform_settings_updated'));
+                                window.dispatchEvent(new Event('storage'));
+                              } catch (err) {}
+                              showToast(isApproved ? `🙈 ${gameItem.name} hidden from LT.IN 27 Games` : `✅ ${gameItem.name} approved & showcased in LT.IN 27 Games!`);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition-colors ${isApproved ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-[#059669] hover:bg-emerald-700 text-white'}`}
+                          >
+                            {isApproved ? 'Hide' : 'Approve & Show'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

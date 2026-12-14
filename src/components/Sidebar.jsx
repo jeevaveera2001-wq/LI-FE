@@ -108,6 +108,18 @@ export default function Sidebar({ onNavigate, currentPage = 'home', currentUser 
                 </div>
               </div>
 
+              {/* Blogs */}
+              <div>
+                <div className="relative">
+                  <a href="/blogs" onClick={handleNav('blogs')} className="cursor-pointer" title="Blogs">
+                    <div className={`lg:hover:bg-white-dirty group grid h-full items-start justify-center justify-items-center gap-1 text-center sm:px-0 sm:py-1.5 lg:flex-col lg:items-center lg:justify-center lg:p-3 transition-colors ${currentPage === 'blogs' ? 'lg:bg-white-dirty' : ''}`}>
+                      <span className={`material-symbols-outlined text-dark-default group-hover:text-gold-primary text-[24px] lg:text-[26px] transition-colors ${currentPage === 'blogs' ? 'text-gold-primary' : ''}`}>article</span>
+                      <span className={`text-dark-default primary-regular-s10-lh130 lg:primary-bold-s10-lh130 capitalize ${currentPage === 'blogs' ? 'font-bold text-gold-primary' : ''}`}>Blogs</span>
+                    </div>
+                  </a>
+                </div>
+              </div>
+
               {/* About */}
               <div>
                 <div className="relative">

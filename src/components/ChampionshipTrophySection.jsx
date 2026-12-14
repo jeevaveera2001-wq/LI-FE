@@ -72,7 +72,7 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
       currency: 'INR',
       name: 'LiveTournaments.in',
       description: 'Championship Trophy VIP Pre-Registration Slot',
-      image: '/assets/lt_championship_trophy_card_4k.png',
+      image: '/assets/Champions_AG_AL.png',
       handler: function (response) {
         completeRegistration(response?.razorpay_payment_id || ('RZP_TEST_' + Date.now()));
       },
@@ -184,7 +184,7 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
               className="w-full overflow-hidden rounded-2xl md:rounded-3xl xl:rounded-4xl shadow-2xl hover:shadow-black/35 border border-white/10 hover:border-gold-primary/60 bg-dark-default relative group transition-all duration-500 ease-out transform-gpu hover:-translate-y-1.5 cursor-pointer"
             >
               <img
-                src="/assets/lt_championship_trophy_card_4k.png"
+                src="/assets/Champions_AG_AL.png"
                 alt="LT.IN Championship Trophy - Coming Soon"
                 className="w-full h-auto object-cover block transition-transform duration-700 ease-out group-hover:scale-103 group-hover:brightness-105"
               />

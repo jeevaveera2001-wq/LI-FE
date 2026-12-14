@@ -509,7 +509,7 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
                 <span className="text-4xl block">🏆</span>
                 <h4 className="text-base font-bold text-gray-900">No Live Tournaments Currently Active</h4>
                 <p className="text-xs text-gray-500 max-w-sm mx-auto">
-                  All placeholder entries have been purged. Only live tournaments hosted by registered organizers appear here. Launch your own tournament room for just ₹10!
+                  All placeholder entries have been purged. Only live tournaments hosted by registered organizers appear here. Launch your 1st tournament of the day for ₹1 (₹10 from 2nd onwards, resets 12:00 AM)!
                 </p>
                 <button
                   onClick={() => {
@@ -519,7 +519,7 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
                   className="px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[15px]">add</span>
-                  <span>Conduct Tournament Room (₹10)</span>
+                  <span>Conduct Tournament Room (₹1 First / ₹10 Next)</span>
                 </button>
               </div>
             ) : (

@@ -1,0 +1,318 @@
+import React, { useState, useMemo } from 'react';
+import { OFFICIAL_BLOGS_DATA } from '../data/blogsData';
+
+export default function BlogsPage({ onNavigate, currentUser }) {
+  const [customBlogs, setCustomBlogs] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('lt_custom_blogs') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const allBlogs = useMemo(() => [...customBlogs, ...OFFICIAL_BLOGS_DATA], [customBlogs]);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGame, setSelectedGame] = useState('ALL');
+  const [selectedYear, setSelectedYear] = useState('ALL');
+  const [visibleCount, setVisibleCount] = useState(12);
+  const [activeBlog, setActiveBlog] = useState(null);
+
+  // Write Blog Modal State
+  const [showWriteModal, setShowWriteModal] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newGame, setNewGame] = useState('BGMI');
+  const [newYear, setNewYear] = useState('2027');
+  const [newSummary, setNewSummary] = useState('');
+  const [newContent, setNewContent] = useState('');
+  const [newBacklinkLabel, setNewBacklinkLabel] = useState('Official Tournament Link');
+  const [newBacklinkUrl, setNewBacklinkUrl] = useState('https://www.battlegroundsmobileindia.com/');
+
+  const gamesList = ['ALL', 'BGMI', 'PUBG Mobile', 'Free Fire MAX', 'Chess.com', 'Valorant', 'Counter-Strike 2', 'Dota 2'];
+
+  const filteredBlogs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allBlogs.filter((b) => {
+      if (selectedGame !== 'ALL' && b.game !== selectedGame) return false;
+      if (selectedYear !== 'ALL' && b.year !== selectedYear) return false;
+      if (q) {
+        const hay = `${b.title} ${b.game} ${b.category} ${b.summary}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allBlogs, searchQuery, selectedGame, selectedYear]);
+
+  const handlePublishBlog = (e) => {
+    e.preventDefault();
+    if (!newTitle.trim() || !newSummary.trim() || !newContent.trim()) {
+      alert('Please fill in Title, Summary, and Article Content.');
+      return;
+    }
+
+    const created = {
+      id: 'custom_blog_' + Date.now(),
+      title: newTitle.trim(),
+      game: newGame,
+      year: newYear,
+      category: 'Community & Official Post',
+      publishedAt: new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+      author: currentUser?.name || currentUser?.username || 'LT.IN Contributor',
+      readTime: '3 min read',
+      image: '/assets/tournament_bgmi_showdown_4k.jpg',
+      summary: newSummary.trim(),
+      content: newContent.split('\n').filter((p) => p.trim()),
+      backlinks: [
+        ...(newBacklinkUrl.trim() ? [{ label: newBacklinkLabel.trim() || 'Official Backlink', url: newBacklinkUrl.trim() }] : []),
+        { label: 'LiveTournaments.in Arena', url: 'https://livetournaments.in/tournaments' }
+      ]
+    };
+
+    const updated = [created, ...customBlogs];
+    setCustomBlogs(updated);
+    try {
+      localStorage.setItem('lt_custom_blogs', JSON.stringify(updated));
+    } catch (err) {}
+
+    setShowWriteModal(false);
+    setNewTitle('');
+    setNewSummary('');
+    setNewContent('');
+    setActiveBlog(created);
+  };
+
+  return (
+    <div className="min-h-screen bg-white-dirty text-dark-default flex flex-col font-['Inter',sans-serif]">
+      {/* Top Bar */}
+      <div className="bg-white border-b border-[#EBEBEB] px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40 shadow-xs">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => onNavigate && onNavigate('home')}
+            className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800 cursor-pointer flex items-center gap-1"
+          >
+            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span>Home</span>
+          </button>
+          <div>
+            <h1 className="text-base sm:text-lg font-black uppercase tracking-tight text-dark-default">
+              LT.IN Official Esports Blog Channel
+            </h1>
+            <p className="text-[11px] text-gray-500">
+              {allBlogs.length} Official Event Guides &amp; Articles (2025 – Dec 2027) with Verified Backlinks
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setShowWriteModal(true)}
+          className="px-4 py-2 rounded-xl bg-black hover:bg-gold-primary hover:text-black text-white text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[16px]">edit_square</span>
+          <span>Write a Blog</span>
+        </button>
+      </div>
+
+      {/* Filters */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-6">
+        <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(12); }}
+            placeholder="Search 120+ esports blogs (BGMI, PUBG, Free Fire, Chess.com, 2025–2027)..."
+            className="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 text-xs focus:border-gold-primary outline-none"
+          />
+          <select
+            value={selectedGame}
+            onChange={(e) => { setSelectedGame(e.target.value); setVisibleCount(12); }}
+            className="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold bg-white"
+          >
+            {gamesList.map((g) => (
+              <option key={g} value={g}>{g === 'ALL' ? 'All Official Games' : g}</option>
+            ))}
+          </select>
+          <select
+            value={selectedYear}
+            onChange={(e) => { setSelectedYear(e.target.value); setVisibleCount(12); }}
+            className="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold bg-white"
+          >
+            <option value="ALL">All Years (2025 – 2027)</option>
+            <option value="2025">2025 Events</option>
+            <option value="2026">2026 Events</option>
+            <option value="2027">2027 Upcoming (Up to Dec 2027)</option>
+          </select>
+        </div>
+
+        <div className="text-xs text-gray-500 flex items-center justify-between">
+          <span>Showing <strong>{Math.min(visibleCount, filteredBlogs.length)}</strong> of <strong>{filteredBlogs.length}</strong> blogs</span>
+          <span className="font-mono text-[11px]">SEO Backlinks Enabled ✓</span>
+        </div>
+
+        {/* Blog Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredBlogs.slice(0, visibleCount).map((blog) => (
+            <article
+              key={blog.id}
+              onClick={() => setActiveBlog(blog)}
+              className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between group"
+            >
+              <div>
+                <div className="aspect-[16/9] bg-neutral-900 relative overflow-hidden">
+                  <img src={blog.image} alt={blog.title} className="size-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold uppercase">
+                    {blog.game}
+                  </span>
+                  <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-gold-primary text-black text-[10px] font-black">
+                    {blog.publishedAt}
+                  </span>
+                </div>
+                <div className="p-4 space-y-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#C5A059]">{blog.category}</span>
+                  <h2 className="text-sm font-black text-gray-900 line-clamp-2 group-hover:text-[#C5A059] transition-colors">
+                    {blog.title}
+                  </h2>
+                  <p className="text-xs text-gray-600 line-clamp-2">{blog.summary}</p>
+                </div>
+              </div>
+              <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+                <span>{blog.readTime} • {blog.backlinks?.length || 0} Backlinks</span>
+                <span className="font-bold text-gray-900 group-hover:text-[#C5A059]">Read Article &rarr;</span>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {visibleCount < filteredBlogs.length && (
+          <div className="text-center pt-4">
+            <button
+              onClick={() => setVisibleCount((c) => c + 12)}
+              className="px-6 py-3 rounded-xl bg-dark-default hover:bg-black text-white text-xs font-bold uppercase tracking-wider cursor-pointer shadow-sm"
+            >
+              Load More Blogs ({filteredBlogs.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Read Blog Modal */}
+      {activeBlog && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setActiveBlog(null)}>
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="aspect-[16/9] bg-neutral-900 relative">
+              <img src={activeBlog.image} alt={activeBlog.title} className="size-full object-cover" />
+              <button
+                onClick={() => setActiveBlog(null)}
+                className="absolute top-3 right-3 size-8 rounded-full bg-black/80 text-white flex items-center justify-center cursor-pointer font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">{activeBlog.game}</span>
+                <span className="px-2.5 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold">{activeBlog.publishedAt}</span>
+                <span className="text-gray-500">By {activeBlog.author}</span>
+              </div>
+              <h2 className="text-xl font-black text-gray-900">{activeBlog.title}</h2>
+              <div className="space-y-3 text-sm text-gray-700 leading-relaxed">
+                {activeBlog.content.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+              </div>
+              {activeBlog.backlinks?.length > 0 && (
+                <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">Official &amp; SEO Backlinks</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {activeBlog.backlinks.map((bl, idx) => (
+                      <a
+                        key={idx}
+                        href={bl.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:border-gold-primary text-xs font-bold text-blue-700 hover:underline"
+                      >
+                        {bl.label} ↗
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Write Blog Modal */}
+      {showWriteModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowWriteModal(false)}>
+          <form onSubmit={handlePublishBlog} className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h3 className="text-base font-black text-gray-900 uppercase">Write &amp; Publish Esports Blog</h3>
+              <button type="button" onClick={() => setShowWriteModal(false)} className="text-gray-500 font-bold cursor-pointer">✕</button>
+            </div>
+            <input
+              type="text"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Blog Title (e.g. BGIS 2027 Qualifiers Strategy)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs"
+              required
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <select value={newGame} onChange={(e) => setNewGame(e.target.value)} className="px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold">
+                <option>BGMI</option>
+                <option>PUBG Mobile</option>
+                <option>Free Fire MAX</option>
+                <option>Chess.com</option>
+                <option>Valorant</option>
+                <option>Counter-Strike 2</option>
+                <option>Dota 2</option>
+              </select>
+              <select value={newYear} onChange={(e) => setNewYear(e.target.value)} className="px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold">
+                <option value="2025">2025</option>
+                <option value="2026">2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+            <input
+              type="text"
+              value={newSummary}
+              onChange={(e) => setNewSummary(e.target.value)}
+              placeholder="Short summary..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs"
+              required
+            />
+            <textarea
+              rows={4}
+              value={newContent}
+              onChange={(e) => setNewContent(e.target.value)}
+              placeholder="Write your full article content..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs"
+              required
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={newBacklinkLabel}
+                onChange={(e) => setNewBacklinkLabel(e.target.value)}
+                placeholder="Backlink Label"
+                className="px-3 py-2 rounded-xl border border-gray-300 text-xs"
+              />
+              <input
+                type="url"
+                value={newBacklinkUrl}
+                onChange={(e) => setNewBacklinkUrl(e.target.value)}
+                placeholder="https://official-site.com"
+                className="px-3 py-2 rounded-xl border border-gray-300 text-xs"
+              />
+            </div>
+            <button type="submit" className="w-full py-3 rounded-xl bg-black hover:bg-gold-primary hover:text-black text-white text-xs font-black uppercase tracking-wider cursor-pointer">
+              Publish Blog Post
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

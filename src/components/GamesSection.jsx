@@ -1,55 +1,15 @@
 import React from 'react';
-
-const GAMES_CATALOG = [
-  {
-    name: 'Counter-Strike 2',
-    genre: 'Tactical FPS',
-    logo: 'https://d3h9qea4qy4169.cloudfront.net/cs2_00be38ddd1.png'
-  },
-  {
-    name: 'Valorant',
-    genre: 'Hero Shooter',
-    logo: 'https://d3h9qea4qy4169.cloudfront.net/Valorant_1710f7c511.png'
-  },
-  {
-    name: 'Fatal Fury: CotW',
-    genre: 'Fighting',
-    logo: 'https://d3h9qea4qy4169.cloudfront.net/Fatal_Fury_5779ac62be.png'
-  },
-  {
-    name: 'Chess.com',
-    genre: 'Strategy',
-    logo: 'https://d3h9qea4qy4169.cloudfront.net/chess_logo_v1_8b2f61713b.png'
-  },
-  {
-    name: 'Dota 2',
-    genre: 'MOBA',
-    logo: 'https://d3h9qea4qy4169.cloudfront.net/dota2_logo_v1_c810ca7889.png'
-  }
-];
+import { DEFAULT_GAMES_CATALOG, getManagedGamesList } from '../utils/gamesCatalog';
 
 export default function GamesSection() {
   const scrollContainerRef = React.useRef(null);
   const [games, setGames] = React.useState(() => {
-    try {
-      const saved = localStorage.getItem('lt_platform_settings');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed.games) && parsed.games.length > 0) return parsed.games;
-      }
-    } catch (e) {}
-    return GAMES_CATALOG;
+    return getManagedGamesList().filter((g) => g && g.approved !== false);
   });
 
   React.useEffect(() => {
     const handleSync = () => {
-      try {
-        const saved = localStorage.getItem('lt_platform_settings');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed.games) && parsed.games.length > 0) setGames(parsed.games);
-        }
-      } catch (e) {}
+      setGames(getManagedGamesList().filter((g) => g && g.approved !== false));
     };
     window.addEventListener('storage', handleSync);
     window.addEventListener('lt_platform_settings_updated', handleSync);

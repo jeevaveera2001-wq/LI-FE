@@ -16,6 +16,23 @@ const recordEmailDispatch = (emailRecord) => {
     const updated = [emailRecord, ...existing];
     localStorage.setItem('lt_email_dispatches', JSON.stringify(updated.slice(0, 100)));
   } catch (e) {}
+
+  // Immediately dispatch real email to official LiveTournaments.in mail
+  try {
+    if (typeof fetch !== 'undefined') {
+      fetch('/api/ai-fetch/notify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: emailRecord.type,
+          subject: emailRecord.subject,
+          userEmail: emailRecord.to,
+          userName: emailRecord.recipientName,
+          details: emailRecord.details || {}
+        })
+      }).catch(() => {});
+    }
+  } catch (e) {}
 };
 
 // 1. Payment Receipt & Confirmation Email

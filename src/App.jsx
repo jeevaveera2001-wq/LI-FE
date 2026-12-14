@@ -18,6 +18,7 @@ import TournamentsPage from './components/TournamentsPage';
 import TournamentRegistrationPage from './components/TournamentRegistrationPage';
 import PreviousFinishedMatchesSection from './components/PreviousFinishedMatchesSection';
 import PartnershipPage from './components/PartnershipPage';
+import BlogsPage from './components/BlogsPage';
 import ChampionshipRegistrationPage from './components/ChampionshipRegistrationPage';
 import ContactUsSection from './components/ContactUsSection';
 import FloatingCommunityChat from './components/FloatingCommunityChat';
@@ -181,6 +182,7 @@ export default function App() {
       if (path.includes('tournament-register') || hash.includes('tournament-register')) return 'tournament-register';
       if (path.includes('tournaments') || hash.includes('tournaments')) return 'tournaments';
       if (path.includes('partners') || hash.includes('partners')) return 'partners';
+      if (path.includes('blogs') || hash.includes('blogs')) return 'blogs';
       if (path.includes('championship-register') || hash.includes('championship-register')) return 'championship-register';
     }
     return 'home';
@@ -232,6 +234,7 @@ export default function App() {
       else if (page === 'tournaments') targetUrl = '/tournaments';
       else if (page === 'tournament-register') targetUrl = '/tournament-register';
       else if (page === 'partners') targetUrl = '/partners';
+      else if (page === 'blogs') targetUrl = '/blogs';
       else if (page === 'championship-register') targetUrl = '/championship-register';
       else if (page !== 'home') targetUrl = `/${page}`;
 
@@ -420,6 +423,11 @@ export default function App() {
                 />
               ) : currentPage === 'partners' ? (
                 <PartnershipPage
+                  currentUser={currentUser}
+                  onNavigate={navigateTo}
+                />
+              ) : currentPage === 'blogs' ? (
+                <BlogsPage
                   currentUser={currentUser}
                   onNavigate={navigateTo}
                 />

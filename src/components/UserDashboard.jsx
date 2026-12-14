@@ -8,6 +8,7 @@ import {
 import { validateLiveStreamUrl, getYouTubeEmbedUrl } from '../utils/urlValidator';
 import { emitRealtimeEvent, subscribeRealtimeEvents } from '../utils/realtimeSync';
 import { submitCloudBroadcastRequest, submitCloudHostingRequest, dismissVipModal } from '../services/cloudSync';
+import { getDailyTournamentFee } from '../utils/tournamentPricing';
 
 export default function UserDashboard({ currentUser, initialTab = 'dashboard', onNavigate, onLogout }) {
   // Navigation Tabs strictly ordered:
@@ -191,6 +192,13 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
   const [conductThumbnail, setConductThumbnail] = useState('/assets/tournament_bgmi_showdown_4k.jpg');
   const [conductRoomCode, setConductRoomCode] = useState('');
   const [conductRoomPass, setConductRoomPass] = useState('');
+  const [conductPrizeBreakdown, setConductPrizeBreakdown] = useState('');
+  const [conductHostUpi, setConductHostUpi] = useState('');
+  const [conductRules, setConductRules] = useState('');
+  const [conductSlotCap, setConductSlotCap] = useState(25);
+  const [conductCutoffInfo, setConductCutoffInfo] = useState('Closes 30 mins prior • Room ID/Pass 15 mins before start');
+  const [conductLobbyLink, setConductLobbyLink] = useState('');
+  const [conductInstagramUrl, setConductInstagramUrl] = useState('');
 
   // Full-Page Registration State for Daily Scrims Conducting
   const [isConductingScrim, setIsConductingScrim] = useState(false);
@@ -677,6 +685,12 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
     year: 'numeric'
   });
 
+  // Dynamic daily tournament creation fee (₹1 first of day, ₹10 from 2nd onwards; resets 12:00 AM IST)
+  const dailyTournamentPricing = getDailyTournamentFee(
+    currentUser?.email || '',
+    hostedTournaments
+  );
+
   // Razorpay Checkout Trigger Helper
   const triggerRazorpayCheckout = async ({ amount, description, onSuccess }) => {
     setIsProcessingPayment(true);
@@ -762,7 +776,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
       }
     }
 
-    const currentFee = platformPricing.tournamentRoomFee ?? 10;
+    const currentFee = dailyTournamentPricing.fee;
 
     const processTournamentSuccess = async (paymentId, isVipBypass = false) => {
       const newRoom = {
@@ -772,10 +786,16 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
         game: conductGame,
         type: 'TOURNAMENT',
         format: conductFormat,
-        slots: '25 Squads (100 Players)',
+        slots: `${Number(conductSlotCap) || 25} Squads (${(Number(conductSlotCap) || 25) * 4} Players)`,
         registeredSquads: 1,
-        slotCap: 25,
+        slotCap: Number(conductSlotCap) || 25,
         prize: conductPrize || '₹ 5,000 INR',
+        prizeBreakdown: conductPrizeBreakdown.trim() || '1st / 2nd / 3rd split • Payout within 24 hrs',
+        hostUpi: conductHostUpi.trim(),
+        rules: conductRules.trim() || 'Standard Competitive Rules • Mobile Only',
+        cutoffInfo: conductCutoffInfo.trim(),
+        lobbyLink: conductLobbyLink.trim(),
+        instagramUrl: conductInstagramUrl.trim(),
         entryFee: isFreeEntryFee(conductEntryFee) ? 'FREE ENTRY' : (conductEntryFee ? conductEntryFee.trim() : 'FREE ENTRY'),
         timing: conductTiming,
         thumbnail: conductThumbnail,
@@ -2123,6 +2143,111 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                       <p className="text-[10px] text-gray-500 mt-1">Must start with <strong>www.</strong> or <strong>https://</strong> and contain <strong>youtube</strong></p>
                     </div>
                   </div>
+
+                  {/* Additional Organizer & Match Operations Details */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Prize Pool Breakdown &amp; Payout Timeline *
+                      </label>
+                      <input
+                        type="text"
+                        value={conductPrizeBreakdown}
+                        onChange={(e) => setConductPrizeBreakdown(e.target.value)}
+                        placeholder="e.g. 1st: ₹2,500 | 2nd: ₹1,500 | 3rd: ₹1,000 • Within 24 hrs"
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white transition-colors"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Host UPI ID (Payouts &amp; Refunds) *
+                      </label>
+                      <input
+                        type="text"
+                        value={conductHostUpi}
+                        onChange={(e) => setConductHostUpi(e.target.value)}
+                        placeholder="e.g. organizer@okaxis"
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white transition-colors font-mono"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Match Rules &amp; Scoring Format *
+                      </label>
+                      <input
+                        type="text"
+                        value={conductRules}
+                        onChange={(e) => setConductRules(e.target.value)}
+                        placeholder="e.g. Erangel TPP • Mobile Only • 1 Pt/Kill, 15 Pts WWCD"
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white transition-colors"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Max Squad Slots *
+                      </label>
+                      <select
+                        value={conductSlotCap}
+                        onChange={(e) => setConductSlotCap(Number(e.target.value))}
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white cursor-pointer transition-colors"
+                      >
+                        <option value={16}>16 Squads (64 Players)</option>
+                        <option value={25}>25 Squads (100 Players)</option>
+                        <option value={32}>32 Squads (128 Players)</option>
+                        <option value={50}>50 Squads (200 Players)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Cutoff &amp; Room ID Release Time *
+                      </label>
+                      <input
+                        type="text"
+                        value={conductCutoffInfo}
+                        onChange={(e) => setConductCutoffInfo(e.target.value)}
+                        placeholder="Closes 30m prior • ID 15m prior"
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white transition-colors"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Captain Group Link (WhatsApp / Discord)
+                      </label>
+                      <input
+                        type="url"
+                        value={conductLobbyLink}
+                        onChange={(e) => setConductLobbyLink(e.target.value)}
+                        placeholder="https://chat.whatsapp.com/..."
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-1">
+                        Instagram Link <span className="text-gray-400 font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        type="url"
+                        value={conductInstagramUrl}
+                        onChange={(e) => setConductInstagramUrl(e.target.value)}
+                        placeholder="https://instagram.com/your_clan"
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-[#C5A059] outline-hidden text-xs bg-gray-50 focus:bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Banner Poster Selection & Device Upload */}
@@ -2212,15 +2337,20 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                 <div className="p-4 rounded-2xl bg-gray-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-6 flex-wrap">
                     <div>
-                      <span className="text-[10px] text-gray-400 uppercase font-bold block">Tournament Room Fee (Hosting)</span>
+                      <span className="text-[10px] text-gray-400 uppercase font-bold block">
+                        Tournament Room Fee ({dailyTournamentPricing.isFirstToday ? '1st Today' : `Match #${dailyTournamentPricing.createdTodayCount + 1} Today`} • Resets 12:00 AM)
+                      </span>
                       {hasTourneyClearance ? (
                         <div className="flex items-center gap-2">
-                          <span className="text-lg font-bold font-mono text-gray-400 line-through">₹ 10 INR</span>
+                          <span className="text-lg font-bold font-mono text-gray-400 line-through">₹ {dailyTournamentPricing.fee} INR</span>
                           <span className="text-2xl font-black font-mono text-emerald-400">FREE</span>
                           <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-bold uppercase">Admin VIP Clearance</span>
                         </div>
                       ) : (
-                        <span className="text-2xl font-black font-mono text-[#DFBD78]">₹ 10 INR</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-black font-mono text-[#DFBD78]">₹ {dailyTournamentPricing.fee} INR</span>
+                          <span className="text-[10px] text-gray-400">(1st/day ₹1, 2nd+ ₹10)</span>
+                        </div>
                       )}
                     </div>
 
@@ -2242,7 +2372,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                         <span>Launching Room...</span>
                       </>
                     ) : (
-                      hasTourneyClearance ? '🚀 Launch Room Instantly (VIP Clearance - ₹0)' : 'Pay ₹10 & Register Tournament Room'
+                      hasTourneyClearance ? '🚀 Launch Room Instantly (VIP Clearance - ₹0)' : `Pay ₹${dailyTournamentPricing.fee} & Register Tournament Room`
                     )}
                   </button>
                 </div>
@@ -2261,7 +2391,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                 <div>
                   <h2 className="text-lg font-bold text-[#1F2937]">Conducted Tournament Rooms</h2>
                   <p className="text-xs text-[#6B7280] mt-0.5">
-                    Tournament rooms you are conducting. Standard capacity is 25 squads (100 players). Base rate: <strong>₹10 / match</strong>.
+                    Tournament rooms you are conducting. Standard capacity is 25 squads (100 players). Daily rate: <strong>₹1 for 1st match</strong>, <strong>₹10 from 2nd+</strong> (resets 12:00 AM IST).
                   </p>
                 </div>
                 {/* SINGLE PLUS ICON - NO DOUBLE PLUS */}
@@ -2280,14 +2410,14 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                   <span className="text-4xl block">🏛️</span>
                   <h3 className="text-base font-bold text-[#1F2937]">No Active Tournament Rooms</h3>
                   <p className="text-xs text-[#6B7280] max-w-sm mx-auto">
-                    You haven't conducted any tournament rooms yet. Launch your first tournament room for just ₹10!
+                    You haven't conducted any tournament rooms yet. Launch your first tournament of the day for just ₹1 (₹10 from 2nd onwards, resets 12:00 AM)!
                   </p>
                   <button
                     onClick={() => setIsConductingTournament(true)}
                     className="px-4 py-2 rounded-xl bg-[#1F2937] text-white text-xs font-bold hover:bg-black transition-colors cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <span className="material-symbols-outlined text-[15px]">add</span>
-                    <span>Conduct Tournament Room (₹10)</span>
+                    <span>Conduct Tournament Room (₹{dailyTournamentPricing.fee})</span>
                   </button>
                 </div>
               ) : (

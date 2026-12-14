@@ -77,6 +77,30 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
                 {slotItem.game || 'BGMI'}
               </div>
             </div>
+          ) : isLive ? (
+            <a
+              href={slotItem.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative w-full aspect-[16/9] bg-gradient-to-br from-[#14171F] via-[#0B0D12] to-[#1D160B] border-b border-white/10 flex flex-col items-center justify-center p-4 text-center overflow-hidden rounded-t-2xl group/chan"
+            >
+              <div className="size-12 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-500 mb-2 shadow-inner group-hover/chan:scale-110 transition-transform">
+                <span className="material-symbols-outlined text-[26px]">live_tv</span>
+              </div>
+              <h4 className="text-[12px] font-black text-white uppercase tracking-wide">
+                {slotItem.title}
+              </h4>
+              <span className="mt-2 px-3 py-1 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                Watch Official Channel ↗
+              </span>
+              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 pointer-events-none">
+                <span className="size-1.5 rounded-full bg-white animate-ping"></span>
+                <span>OFFICIAL • SLOT {slotNumber}</span>
+              </div>
+              <div className="absolute top-2.5 right-2.5 bg-black/85 backdrop-blur-md px-2 py-0.5 rounded text-[9px] font-mono font-bold text-gold-primary pointer-events-none">
+                {slotItem?.game || 'BGMI'}
+              </div>
+            </a>
           ) : (
             <div className="relative w-full aspect-[16/9] bg-[#0E0F12] border-b border-white/10 flex flex-col items-center justify-center p-4 text-center select-none overflow-hidden rounded-t-2xl">
               <div className="size-11 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-red-500 mb-2 shadow-inner">
@@ -113,7 +137,31 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
                     <span className="size-1.5 rounded-full bg-red-600 animate-pulse"></span>
                     ACTIVE LIVE STREAM
                   </>
-                ) : (
+                ) : isLive ? (
+            <a
+              href={slotItem.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative w-full aspect-[16/9] bg-gradient-to-br from-[#14171F] via-[#0B0D12] to-[#1D160B] border-b border-white/10 flex flex-col items-center justify-center p-4 text-center overflow-hidden rounded-t-2xl group/chan"
+            >
+              <div className="size-12 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-500 mb-2 shadow-inner group-hover/chan:scale-110 transition-transform">
+                <span className="material-symbols-outlined text-[26px]">live_tv</span>
+              </div>
+              <h4 className="text-[12px] font-black text-white uppercase tracking-wide">
+                {slotItem.title}
+              </h4>
+              <span className="mt-2 px-3 py-1 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                Watch Official Channel ↗
+              </span>
+              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 pointer-events-none">
+                <span className="size-1.5 rounded-full bg-white animate-ping"></span>
+                <span>OFFICIAL • SLOT {slotNumber}</span>
+              </div>
+              <div className="absolute top-2.5 right-2.5 bg-black/85 backdrop-blur-md px-2 py-0.5 rounded text-[9px] font-mono font-bold text-gold-primary pointer-events-none">
+                {slotItem?.game || 'BGMI'}
+              </div>
+            </a>
+          ) : (
                   <>
                     <span className="size-1.5 rounded-full bg-gray-400"></span>
                     UNAVAILABLE • STANDBY
@@ -159,6 +207,30 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
             >
               <span className="material-symbols-outlined text-[13px]">live_tv</span>
               <span>Watch Live ↗</span>
+            </a>
+          ) : isLive ? (
+            <a
+              href={slotItem.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative w-full aspect-[16/9] bg-gradient-to-br from-[#14171F] via-[#0B0D12] to-[#1D160B] border-b border-white/10 flex flex-col items-center justify-center p-4 text-center overflow-hidden rounded-t-2xl group/chan"
+            >
+              <div className="size-12 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-500 mb-2 shadow-inner group-hover/chan:scale-110 transition-transform">
+                <span className="material-symbols-outlined text-[26px]">live_tv</span>
+              </div>
+              <h4 className="text-[12px] font-black text-white uppercase tracking-wide">
+                {slotItem.title}
+              </h4>
+              <span className="mt-2 px-3 py-1 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                Watch Official Channel ↗
+              </span>
+              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 pointer-events-none">
+                <span className="size-1.5 rounded-full bg-white animate-ping"></span>
+                <span>OFFICIAL • SLOT {slotNumber}</span>
+              </div>
+              <div className="absolute top-2.5 right-2.5 bg-black/85 backdrop-blur-md px-2 py-0.5 rounded text-[9px] font-mono font-bold text-gold-primary pointer-events-none">
+                {slotItem?.game || 'BGMI'}
+              </div>
             </a>
           ) : (
             <span className="px-2.5 py-1 rounded bg-gray-100 text-gray-500 text-[10px] font-mono font-bold flex items-center gap-1">
@@ -234,7 +306,7 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
                 Ready to Host Your Own Tournament on LiveTournaments?
               </h3>
               <p className="text-xs md:text-sm text-gray-300">
-                Choose your hosting package: Weekly (₹249), Pro 15-Day (₹549), or Monthly (₹999). Host everyday with first tournament FREE OF COST and your live stream showcased across all 4 channels!
+                Choose your hosting package: Weekly (₹249), Pro 15-Day (₹549), or Monthly (₹999). Host everyday with your 1st tournament of the day at ₹1 (₹10 from 2nd onwards, resets 12:00 AM) and your live stream showcased across all 4 channels!
               </p>
             </div>
 

@@ -12,7 +12,7 @@ export default function PreviousFinishedMatchesSection({ onNavigate, currentUser
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            const clean = parsed.filter(m => m && m.id && !m.id.startsWith('finished-bgmi-') && !m.id.startsWith('finished-pubg-') && !m.id.startsWith('finished-ff-'));
+            const clean = parsed.filter(m => m && m.id && !m.id.startsWith('finished-bgmi-') && !m.id.startsWith('finished-pubg-') && !m.id.startsWith('finished-ff-') && m.status !== 'PENDING' && m.status !== 'NEEDS_REVISION');
             return clean;
           }
         }
@@ -27,7 +27,7 @@ export default function PreviousFinishedMatchesSection({ onNavigate, currentUser
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const clean = parsed.filter(m => m && m.id && !m.id.startsWith('finished-bgmi-') && !m.id.startsWith('finished-pubg-') && !m.id.startsWith('finished-ff-'));
+          const clean = parsed.filter(m => m && m.id && !m.id.startsWith('finished-bgmi-') && !m.id.startsWith('finished-pubg-') && !m.id.startsWith('finished-ff-') && m.status !== 'PENDING' && m.status !== 'NEEDS_REVISION');
           if (clean.length !== parsed.length) {
             localStorage.setItem('lt_finished_matches', JSON.stringify(clean));
           }
@@ -41,7 +41,7 @@ export default function PreviousFinishedMatchesSection({ onNavigate, currentUser
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed)) {
-            const clean = parsed.filter(m => m && m.id && !m.id.startsWith('finished-bgmi-') && !m.id.startsWith('finished-pubg-') && !m.id.startsWith('finished-ff-'));
+            const clean = parsed.filter(m => m && m.id && !m.id.startsWith('finished-bgmi-') && !m.id.startsWith('finished-pubg-') && !m.id.startsWith('finished-ff-') && m.status !== 'PENDING' && m.status !== 'NEEDS_REVISION');
             setFinishedMatches(clean);
           }
         }
@@ -152,34 +152,51 @@ export default function PreviousFinishedMatchesSection({ onNavigate, currentUser
     // Reassign ranks
     compiledSlots.forEach((s, i) => { s.rank = i + 1; });
 
-    const newMatchResult = {
-      id: 'finished_' + Date.now(),
-      title: tourneyTitle.trim().toUpperCase(),
+    const pendingVerification = {
+      id: 'res_' + Date.now(),
+      matchId: 'MATCH-' + Date.now().toString().slice(-6),
+      tournamentTitle: tourneyTitle.trim().toUpperCase(),
       game: tourneyGame,
-      category: tourneyGame.includes('BGMI') ? 'BGMI' : tourneyGame.includes('PUBG') ? 'PUBG' : 'FREEFIRE',
       format: 'Squad (25 Slots)',
-      completedAt: 'Just Now • Final Results Published',
       prizePool: tourneyPrize.trim() || '₹ 50,000 INR',
       winnerClan: winnerClanName.trim().toUpperCase(),
-      winnerLeader: compiledSlots[0]?.clan || winnerClanName,
-      mvpPlayer: `${compiledSlots[0]?.clan} MVP`,
-      totalKills: `${compiledSlots[0]?.kills || 18} Kills`,
-      disbursed: 'Official Prize Pool Disbursed',
-      image: tourneyGame.includes('PUBG') ? '/assets/tournament_pubg_mobile_4k.jpg' : '/assets/tournament_bgmi_showdown_4k.jpg',
-      resultType: entryMethod,
-      scoreboardImage: scoreboardImageUrl || imagePreview || '/assets/lt_championship_trophy_card_4k.png',
-      slotsData: compiledSlots
+      runnerUpClan: compiledSlots[1]?.clan || 'TBD',
+      thirdClan: compiledSlots[2]?.clan || 'TBD',
+      mvp: `${compiledSlots[0]?.clan || winnerClanName.trim()} MVP`,
+      hostUser: currentUser?.name || currentUser?.displayName || currentUser?.username || 'Tournament Organizer',
+      hostEmail: currentUser?.email || 'organizer@livetournaments.in',
+      posterUrl: scoreboardImageUrl || imagePreview || '/assets/lt_championship_trophy_card_4k.png',
+      submissionType: entryMethod === 'slots' ? 'SLOT_POINTS' : 'SINGLE_IMAGE',
+      slotPointsTable: compiledSlots,
+      status: 'PENDING',
+      submittedAt: new Date().toISOString()
     };
 
-    const updated = [newMatchResult, ...finishedMatches];
-    setFinishedMatches(updated);
-
     try {
-      localStorage.setItem('lt_finished_matches', JSON.stringify(updated));
+      const existing = JSON.parse(localStorage.getItem('lt_admin_result_verifications') || '[]');
+      localStorage.setItem('lt_admin_result_verifications', JSON.stringify([pendingVerification, ...(Array.isArray(existing) ? existing : [])]));
+      window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new Event('lt_results_submitted'));
+      fetch('/api/ai-fetch/notify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'RESULTS_SUBMISSION',
+          subject: `[LT.IN RESULTS] New Scoreboard Submitted: ${pendingVerification.tournamentTitle}`,
+          userEmail: pendingVerification.hostEmail,
+          userName: pendingVerification.hostUser,
+          details: {
+            tournamentTitle: pendingVerification.tournamentTitle,
+            game: pendingVerification.game,
+            winnerClan: pendingVerification.winnerClan,
+            prizePool: pendingVerification.prizePool
+          }
+        })
+      }).catch(() => {});
     } catch (err) {}
 
     setShowHostModal(false);
-    showToast('🏆 Match Results & 25-Slot Leaderboard Published!');
+    showToast('📩 Match Results & Leaderboard sent to Super Admin for approval!');
 
     // Reset form
     setTourneyTitle('');

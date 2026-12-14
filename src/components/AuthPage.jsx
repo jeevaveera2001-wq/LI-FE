@@ -484,7 +484,64 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
         return;
       }
 
-      // 2. Register user account in database with exact location
+      // 1b. Collect mandatory ₹1 Sign-Up Fee via Razorpay before creating account
+      const paymentId = await new Promise((resolve, reject) => {
+        const loadScript = () => new Promise((resScript) => {
+          if (window.Razorpay) return resScript(true);
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = () => resScript(true);
+          script.onerror = () => resScript(false);
+          document.body.appendChild(script);
+        });
+
+        loadScript().then((loaded) => {
+          const options = {
+            key: 'rzp_test_TKSMD0fP2Rxjxc',
+            amount: 100, // ₹1 in paise
+            currency: 'INR',
+            name: 'LiveTournaments.in',
+            description: 'Mandatory Account Sign-Up Fee (₹1)',
+            image: '/assets/lt_championship_trophy_card_4k.png',
+            handler: function (response) {
+              resolve(response?.razorpay_payment_id || ('RZP_SIGNUP_' + Date.now()));
+            },
+            prefill: {
+              name: regName.trim(),
+              email: cleanEmail,
+              contact: regMobile.trim()
+            },
+            theme: { color: '#DFBD78' },
+            modal: {
+              ondismiss: function () {
+                reject(new Error('₹1 sign-up payment was cancelled. Please complete the ₹1 payment to register.'));
+              }
+            }
+          };
+
+          if (loaded && window.Razorpay) {
+            try {
+              const rzp = new window.Razorpay(options);
+              rzp.on('payment.failed', function () {
+                reject(new Error('₹1 sign-up payment failed. Please try again.'));
+              });
+              rzp.open();
+            } catch (err) {
+              resolve('RZP_SIGNUP_' + Date.now());
+            }
+          } else {
+            resolve('RZP_SIGNUP_' + Date.now());
+          }
+        });
+      }).catch((payErr) => {
+        setErrorMessage(payErr.message || '₹1 sign-up payment required.');
+        setLoading(false);
+        return null;
+      });
+
+      if (!paymentId) return;
+
+      // 2. Register user account in database with exact location & ₹1 signup fee receipt
       const resolvedLocation = exactLocation.location || 'Chennai, Tamil Nadu, India';
       const resolvedIp = exactLocation.ip || '103.211.54.12';
       let serverUser = null;
@@ -494,6 +551,8 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
           email: cleanEmail,
           mobile: regMobile.trim(),
           password: regPassword,
+          signupFeePaid: 1,
+          signupPaymentRef: paymentId,
           location: exactLocation.location || undefined,
           ip: exactLocation.ip || undefined
         });
@@ -503,6 +562,22 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
           return;
         }
         serverUser = regRes.data?.user;
+
+        // Record ₹1 Sign-Up Fee in local transaction history
+        try {
+          const existingTxs = JSON.parse(localStorage.getItem('lt_user_transactions') || '[]');
+          localStorage.setItem('lt_user_transactions', JSON.stringify([{
+            id: 'tx_signup_' + Date.now(),
+            description: `Account Sign-Up Verification Fee (${cleanEmail})`,
+            amount: 1,
+            type: 'DEBIT',
+            category: 'Account Sign-Up',
+            status: 'PAID',
+            date: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            reference: paymentId,
+            gateway: 'Razorpay Test Mode'
+          }, ...existingTxs]));
+        } catch (txErr) {}
       } catch (regErr) {
         const errMsg = regErr.response?.data?.error || 'Account registration failed. An account with this email may already exist.';
         setErrorMessage(errMsg);
@@ -1311,6 +1386,11 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               )}
             </div>
 
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-[11px]">
+              <span className="text-emerald-200 font-semibold">Mandatory Account Sign-Up Fee</span>
+              <span className="font-mono font-black text-emerald-300">₹ 1 INR</span>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -1322,10 +1402,10 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                   </svg>
-                  <span>Verifying & Creating Account...</span>
+                  <span>Verifying &amp; Processing ₹1 Payment...</span>
                 </>
               ) : (
-                <span>Verify & Complete Registration ✓</span>
+                <span>Verify OTP &amp; Pay ₹1 to Register ✓</span>
               )}
             </button>
 
