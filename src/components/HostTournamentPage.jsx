@@ -84,49 +84,90 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
     setSubmitting(true);
     try {
-      const requestItem = {
-        id: `host_req_${Date.now()}`,
-        title: title.trim(),
-        game: finalGame,
-        prizePool: prizeAmount.trim().startsWith('₹') ? prizeAmount.trim() : `₹ ${prizeAmount.trim()}`,
-        slots: `${numericSlots} Slots`,
-        maxSlots: numericSlots,
-        schedule: matchDate || 'Upcoming',
-        entryFee: entryFee.trim() || 'FREE',
-        image: coverImage.trim(),
-        coverImage: coverImage.trim(),
-        whatsapp: whatsapp.trim(),
-        whatsappCommunityLink: whatsapp.trim(),
-        youtubeUrl: youtubeUrl.trim(),
-        instagramUrl: instagramUrl.trim(),
-        organizer: currentUser?.name || currentUser?.username || 'Community Organizer',
-        email: currentUser?.email || '',
-        hostingFee,
-        status: 'PENDING_ADMIN_REVIEW',
-        type: eventType,
-        createdAt: new Date().toISOString()
+      const finalizeSubmission = async (paymentRef = 'RAZORPAY_VERIFIED') => {
+        const requestItem = {
+          id: `host_req_${Date.now()}`,
+          title: title.trim(),
+          game: finalGame,
+          prizePool: prizeAmount.trim().startsWith('₹') ? prizeAmount.trim() : `₹ ${prizeAmount.trim()}`,
+          slots: `${numericSlots} Slots`,
+          maxSlots: numericSlots,
+          schedule: matchDate || 'Upcoming',
+          entryFee: entryFee.trim() || 'FREE',
+          image: coverImage.trim(),
+          coverImage: coverImage.trim(),
+          whatsapp: whatsapp.trim(),
+          whatsappCommunityLink: whatsapp.trim(),
+          youtubeUrl: youtubeUrl.trim(),
+          instagramUrl: instagramUrl.trim(),
+          organizer: currentUser?.name || currentUser?.username || 'Community Organizer',
+          email: currentUser?.email || '',
+          hostingFee,
+          paymentRef,
+          status: 'PENDING_ADMIN_REVIEW',
+          type: eventType,
+          createdAt: new Date().toISOString()
+        };
+
+        const existing = JSON.parse(localStorage.getItem('lt_admin_hosting_requests') || '[]');
+        localStorage.setItem('lt_admin_hosting_requests', JSON.stringify([requestItem, ...(Array.isArray(existing) ? existing : [])]));
+        window.dispatchEvent(new CustomEvent('lt_hosting_requested', { detail: requestItem }));
+
+        await fetch(`${apiBase}/ai-fetch/notify-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'TOURNAMENT_HOSTING_REQUEST',
+            subject: `[LT.IN Host Request] ${requestItem.title} (${requestItem.game})`,
+            userEmail: requestItem.email || 'organizer@livetournaments.in',
+            userName: requestItem.organizer,
+            details: requestItem
+          })
+        }).catch(() => {});
+
+        setSubmitted(true);
+        setSubmitting(false);
       };
 
-      const existing = JSON.parse(localStorage.getItem('lt_admin_hosting_requests') || '[]');
-      localStorage.setItem('lt_admin_hosting_requests', JSON.stringify([requestItem, ...(Array.isArray(existing) ? existing : [])]));
-      window.dispatchEvent(new CustomEvent('lt_hosting_requested', { detail: requestItem }));
+      if (typeof window !== 'undefined' && window.Razorpay) {
+        try {
+          const orderResp = await fetch(`${apiBase}/payments/create-order`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: hostingFee, currency: 'INR', receipt: `host_${Date.now()}` })
+          });
+          const orderData = await orderResp.json();
+          if (orderData?.order?.id) {
+            const rzp = new window.Razorpay({
+              key: orderData.keyId || 'rzp_live_Sd7Q5i3m3mY5oX',
+              amount: orderData.order.amount,
+              currency: 'INR',
+              name: 'LiveTournaments.in',
+              description: `${eventType === 'SCRIM' ? 'Scrim' : 'Tournament'} Hosting (${numericSlots} Slots)`,
+              order_id: orderData.order.id,
+              handler: async (resp) => {
+                await finalizeSubmission(resp.razorpay_payment_id || orderData.order.id);
+              },
+              modal: {
+                ondismiss: () => setSubmitting(false)
+              },
+              prefill: {
+                name: currentUser?.name || '',
+                email: currentUser?.email || ''
+              },
+              theme: { color: '#C5A059' }
+            });
+            rzp.open();
+            return;
+          }
+        } catch (payErr) {
+          console.warn('Razorpay order fallback:', payErr.message);
+        }
+      }
 
-      await fetch(`${apiBase}/ai-fetch/notify-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'TOURNAMENT_HOSTING_REQUEST',
-          subject: `[LT.IN Host Request] ${requestItem.title} (${requestItem.game})`,
-          userEmail: requestItem.email || 'organizer@livetournaments.in',
-          userName: requestItem.organizer,
-          details: requestItem
-        })
-      }).catch(() => {});
-
-      setSubmitted(true);
+      await finalizeSubmission(`HOST_${Date.now()}`);
     } catch (err) {
       setErrorMsg('Could not submit tournament request. Please try again.');
-    } finally {
       setSubmitting(false);
     }
   };

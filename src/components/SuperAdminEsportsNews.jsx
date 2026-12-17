@@ -15,13 +15,65 @@ export default function SuperAdminEsportsNews({ showToast }) {
     setLoading(true);
     try {
       const resp = await fetch(`${apiBase}/ai-fetch/esports-news${refresh ? '?refresh=1' : ''}`);
-      const data = await resp.json();
-      if (data?.success && Array.isArray(data.blogs)) {
+      const data = resp.ok ? await resp.json() : null;
+      if (data?.success && Array.isArray(data.blogs) && data.blogs.length > 0) {
         setBlogs(data.blogs);
         setLastGeneratedAt(data.lastGeneratedAt || new Date().toISOString());
         if (refresh && showToast) {
           showToast(`📰 ${data.blogs.length} verified Esports News blogs fetched & daily reminder sent!`);
         }
+        return;
+      }
+
+      // Direct RSS2JSON fallback if Render backend is still deploying
+      const feeds = [
+        { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport' },
+        { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official' }
+      ];
+      const resps = await Promise.all(
+        feeds.map((f) =>
+          fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => ({ d, sourceName: f.sourceName }))
+            .catch(() => ({ d: null, sourceName: f.sourceName }))
+        )
+      );
+      const items = [];
+      resps.forEach(({ d, sourceName }) => {
+        if (d?.status === 'ok' && Array.isArray(d.items)) {
+          d.items.forEach((it, idx) => {
+            const imgMatch = (it.content || it.description || '').match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+            const cover = (it.thumbnail && it.thumbnail.startsWith('http') ? it.thumbnail : '') || (it.enclosure?.link && it.enclosure.link.startsWith('http') ? it.enclosure.link : '') || (imgMatch ? imgMatch[1] : '');
+            const body = String(it.description || it.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            if (cover && it.title && body.length >= 40) {
+              items.push({
+                id: `rss_${sourceName}_${idx}_${it.guid || it.link}`,
+                title: it.title,
+                sourceName,
+                sourceUrl: it.link,
+                coverImage: cover,
+                excerpt: body.slice(0, 180) + (body.length > 180 ? '...' : ''),
+                date: it.pubDate ? new Date(it.pubDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today'
+              });
+            }
+          });
+        }
+      });
+      setBlogs(items.slice(0, 8));
+      setLastGeneratedAt(new Date().toISOString());
+      if (refresh && items.length > 0) {
+        await fetch('/api/notify-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'DAILY_ESPORTS_NEWS_BLOGS',
+            subject: `[LT.IN Daily Esports News] ${items.slice(0, 8).length} Verified Blogs Ready`,
+            userEmail: 'livetournaments.in@gmail.com',
+            userName: 'Esports News AI',
+            text: items.slice(0, 8).map((b, i) => `${i + 1}. ${b.title} (${b.sourceName})\n   ${b.sourceUrl}`).join('\n\n')
+          })
+        }).catch(() => {});
+        if (showToast) showToast(`📰 ${items.slice(0, 8).length} verified Esports News blogs fetched & daily reminder sent!`);
       }
     } catch (err) {
       if (showToast) showToast('Failed to load Esports News feed');

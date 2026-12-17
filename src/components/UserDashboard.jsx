@@ -1646,7 +1646,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
 
             {/* Host Tournament CTA Button (SINGLE PLUS ICON ONLY) */}
             <button
-              onClick={() => { setActiveTab('rooms'); setIsConductingTournament(true); }}
+              onClick={() => onNavigate && onNavigate('host-tournament')}
               style={{ backgroundColor: '#1F2937', color: '#ffffff' }}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-full !bg-[#1F2937] hover:!bg-black !text-white text-[11px] font-bold tracking-wide shadow-sm transition-all cursor-pointer"
             >

@@ -22,7 +22,7 @@ export default function UserMenu({ currentUser, onNavigate, onLogout }) {
       return;
     }
     if (target === 'host') {
-      if (onNavigate) onNavigate('home', 'host-tournaments-section');
+      if (onNavigate) onNavigate('host-tournament');
       return;
     }
     if (onNavigate) onNavigate(target);
