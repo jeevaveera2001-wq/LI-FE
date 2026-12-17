@@ -1,0 +1,398 @@
+import React, { useState } from 'react';
+
+const GAME_OPTIONS = [
+  'BGMI',
+  'PUBG',
+  'Call of Duty',
+  'Valorant',
+  'Free Fire',
+  'Chess',
+  'Other'
+];
+
+export default function HostTournamentPage({ currentUser, onNavigate }) {
+  const [title, setTitle] = useState('');
+  const [selectedGame, setSelectedGame] = useState('BGMI');
+  const [customGame, setCustomGame] = useState('');
+  const [prizeAmount, setPrizeAmount] = useState('');
+  const [slotsQuantity, setSlotsQuantity] = useState('25');
+  const [matchDate, setMatchDate] = useState('');
+  const [entryFee, setEntryFee] = useState('FREE');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [coverImage, setCoverImage] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const apiBase =
+    import.meta.env.VITE_API_URL ||
+    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? '/api'
+      : 'https://li-be.onrender.com/api');
+
+  const handleSlotsChange = (val) => {
+    const num = Number(val);
+    if (val === '') {
+      setSlotsQuantity('');
+      return;
+    }
+    if (num < 1) {
+      setSlotsQuantity('1');
+      return;
+    }
+    setSlotsQuantity(String(Math.floor(num)));
+  };
+
+  const numericSlotsPreview = Math.max(1, Number(slotsQuantity) || 25);
+  const extraFiveBlocks = Math.ceil(Math.max(0, numericSlotsPreview - 25) / 5);
+  const calculatedHostingFee = 10 + extraFiveBlocks * 10;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const finalGame = selectedGame === 'Other' ? customGame.trim() : selectedGame;
+    const numericSlots = Math.max(1, Number(slotsQuantity) || 25);
+    const hostingFee = 10 + Math.ceil(Math.max(0, numericSlots - 25) / 5) * 10;
+
+    if (!title.trim()) {
+      setErrorMsg('Please enter a tournament title.');
+      return;
+    }
+    if (!finalGame) {
+      setErrorMsg('Please select or enter a game name.');
+      return;
+    }
+    if (!prizeAmount.trim()) {
+      setErrorMsg('Please enter the prize amount.');
+      return;
+    }
+    if (!coverImage.trim()) {
+      setErrorMsg('Please provide a mandatory cover image URL or upload a poster image.');
+      return;
+    }
+    if (!whatsapp.trim()) {
+      setErrorMsg('Please provide a mandatory WhatsApp community link.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const requestItem = {
+        id: `host_req_${Date.now()}`,
+        title: title.trim(),
+        game: finalGame,
+        prizePool: prizeAmount.trim().startsWith('₹') ? prizeAmount.trim() : `₹ ${prizeAmount.trim()}`,
+        slots: `${numericSlots} Slots`,
+        maxSlots: numericSlots,
+        schedule: matchDate || 'Upcoming',
+        entryFee: entryFee.trim() || 'FREE',
+        image: coverImage.trim(),
+        coverImage: coverImage.trim(),
+        whatsapp: whatsapp.trim(),
+        whatsappCommunityLink: whatsapp.trim(),
+        youtubeUrl: youtubeUrl.trim(),
+        instagramUrl: instagramUrl.trim(),
+        organizer: currentUser?.name || currentUser?.username || 'Community Organizer',
+        email: currentUser?.email || '',
+        hostingFee,
+        status: 'PENDING_ADMIN_REVIEW',
+        type: 'TOURNAMENT',
+        createdAt: new Date().toISOString()
+      };
+
+      const existing = JSON.parse(localStorage.getItem('lt_admin_hosting_requests') || '[]');
+      localStorage.setItem('lt_admin_hosting_requests', JSON.stringify([requestItem, ...(Array.isArray(existing) ? existing : [])]));
+      window.dispatchEvent(new CustomEvent('lt_hosting_requested', { detail: requestItem }));
+
+      await fetch(`${apiBase}/ai-fetch/notify-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'TOURNAMENT_HOSTING_REQUEST',
+          subject: `[LT.IN Host Request] ${requestItem.title} (${requestItem.game})`,
+          userEmail: requestItem.email || 'organizer@livetournaments.in',
+          userName: requestItem.organizer,
+          details: requestItem
+        })
+      }).catch(() => {});
+
+      setSubmitted(true);
+    } catch (err) {
+      setErrorMsg('Could not submit tournament request. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="min-h-screen bg-[#F9FAFB] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-2xl mx-auto">
+        <button
+          type="button"
+          onClick={() => onNavigate?.('home')}
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-600 hover:text-gold-primary mb-5 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+          <span>Back to Home</span>
+        </button>
+
+        <div className="bg-white rounded-3xl border border-gray-200 shadow-xl p-6 sm:p-8">
+          <div className="mb-6 pb-4 border-b border-gray-100">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+              ₹10 for up to 25 Slots • +₹10 per 5 Extra Slots
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+              Host a Tournament
+            </h1>
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">
+              Submit your official tournament details below. All tournaments go to Admin Review before publishing. Up to 25 slots is ₹10, and every 5 extra slots adds ₹10.
+            </p>
+          </div>
+
+          {submitted ? (
+            <div className="text-center py-8 space-y-4">
+              <div className="size-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <span className="material-symbols-outlined text-[32px]">check_circle</span>
+              </div>
+              <h2 className="text-xl font-bold text-gray-900">Tournament Submitted for Admin Review!</h2>
+              <p className="text-sm text-gray-600 max-w-md mx-auto">
+                Your tournament <strong>{title}</strong> ({selectedGame === 'Other' ? customGame : selectedGame}) with <strong>{slotsQuantity} slots</strong> has been sent to the Admin Queue and notification email dispatched.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setTitle('');
+                    setPrizeAmount('');
+                    setSlotsQuantity('25');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
+                >
+                  Host Another Tournament
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('tournaments')}
+                  className="px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold cursor-pointer"
+                >
+                  View Tournaments
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  {errorMsg}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Tournament Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. India BGMI Pro Scrims Cup"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Select Game *
+                  </label>
+                  <select
+                    value={selectedGame}
+                    onChange={(e) => setSelectedGame(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm bg-white focus:outline-none focus:border-amber-500"
+                  >
+                    {GAME_OPTIONS.map((g) => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {selectedGame === 'Other' ? (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                      Other Game Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={customGame}
+                      onChange={(e) => setCustomGame(e.target.value)}
+                      placeholder="Enter custom game name"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                      Prize Amount (₹) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={prizeAmount}
+                      onChange={(e) => setPrizeAmount(e.target.value)}
+                      placeholder="e.g. 5000"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {selectedGame === 'Other' && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Prize Amount (₹) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={prizeAmount}
+                    onChange={(e) => setPrizeAmount(e.target.value)}
+                    placeholder="e.g. 5000"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Slots Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={250}
+                    value={slotsQuantity}
+                    onChange={(e) => handleSlotsChange(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                  <span className="text-[10px] text-amber-700 font-semibold mt-1 block">
+                    Up to 25 slots: ₹10 &bull; +₹10 per 5 extra slots (Current Fee: ₹{calculatedHostingFee})
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Match Date &amp; Time
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={matchDate}
+                    onChange={(e) => setMatchDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Cover Image (Mandatory) *
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={coverImage}
+                    onChange={(e) => setCoverImage(e.target.value)}
+                    placeholder="Paste cover image URL or upload below"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                  <label className="px-3.5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer text-center shrink-0">
+                    Upload Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => setCoverImage(String(reader.result || ''));
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                </div>
+                {coverImage && (
+                  <img
+                    src={coverImage}
+                    alt="Cover Preview"
+                    className="mt-2 h-32 w-full object-cover rounded-xl border border-gray-200"
+                  />
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  WhatsApp Community Link (Mandatory) *
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="https://chat.whatsapp.com/..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    YouTube Channel Link (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    placeholder="https://youtube.com/@..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Instagram Channel Link (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={instagramUrl}
+                    onChange={(e) => setInstagramUrl(e.target.value)}
+                    placeholder="https://instagram.com/..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3.5 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold text-sm tracking-wide shadow-md transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {submitting ? 'Submitting to Admin Review...' : `Submit Tournament (₹${calculatedHostingFee} Fee • Admin Review)`}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

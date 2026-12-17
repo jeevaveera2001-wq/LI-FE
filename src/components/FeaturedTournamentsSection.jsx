@@ -13,6 +13,11 @@ export function loadLiveTournaments() {
     const id = item.id || item._id;
     if (!id || seenIds.has(id)) return;
 
+    // Exclude any AI-fetched entries — only user-hosted, admin-approved tournaments appear
+    if (item.isOfficialFetched || String(id).startsWith('ai_') || String(id).startsWith('social_')) {
+      return;
+    }
+
     // Strict Admin Approval Enforcement:
     // Only tournaments explicitly approved or set to LIVE are visible to live platform users.
     const status = (item.status || '').toUpperCase();
@@ -563,13 +568,12 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
                 </p>
                 <button
                   onClick={() => {
-                    if (!activeUser) { if (onNavigate) onNavigate('login'); }
-                    else { if (onNavigate) onNavigate('user-dashboard', 'rooms'); }
+                    if (onNavigate) onNavigate('host-tournament');
                   }}
                   className="px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[15px]">add</span>
-                  <span>Conduct Tournament Room (₹1 First / ₹10 Next)</span>
+                  <span>Host a Tournament (₹10 / 25 Slots)</span>
                 </button>
               </div>
             ) : (

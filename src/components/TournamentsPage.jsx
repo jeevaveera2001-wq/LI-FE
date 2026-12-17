@@ -469,7 +469,7 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
                 </p>
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <button
-                    onClick={() => onNavigate && onNavigate('user-dashboard')}
+                    onClick={() => onNavigate && onNavigate('host-tournament')}
                     className="px-5 py-2.5 rounded-xl bg-gold-primary text-black text-xs font-black uppercase tracking-wider hover:bg-gold-secondary shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center gap-1.5"
                   >
                     <span className="material-symbols-outlined text-[16px]">add_circle</span>

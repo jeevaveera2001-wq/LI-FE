@@ -22,6 +22,7 @@ import BlogsPage from './components/BlogsPage';
 import TournamentDetailPage from './components/TournamentDetailPage';
 import AllLiveStreamsPage from './components/AllLiveStreamsPage';
 import ChampionshipRegistrationPage from './components/ChampionshipRegistrationPage';
+import HostTournamentPage from './components/HostTournamentPage';
 import ContactUsSection from './components/ContactUsSection';
 import FloatingCommunityChat from './components/FloatingCommunityChat';
 import FloatingNotificationCenter from './components/FloatingNotificationCenter';
@@ -510,6 +511,11 @@ export default function App() {
                 </div>
               ) : currentPage === 'championship-register' ? (
                 <ChampionshipRegistrationPage
+                  currentUser={currentUser}
+                  onNavigate={navigateTo}
+                />
+              ) : currentPage === 'host-tournament' ? (
+                <HostTournamentPage
                   currentUser={currentUser}
                   onNavigate={navigateTo}
                 />
