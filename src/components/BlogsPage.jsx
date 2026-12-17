@@ -44,6 +44,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
     const loadOfficialNewsFallback = async () => {
       try {
         const feeds = [
+          { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports', game: 'BGMI' },
           { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport', game: 'BGMI' },
           { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official', game: 'Chess.com' }
         ];

@@ -14,6 +14,7 @@ export default function EsportsNewsSection({ onNavigate }) {
     const loadFallbackNews = async () => {
       try {
         const feeds = [
+          { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports' },
           { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport' },
           { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official' }
         ];

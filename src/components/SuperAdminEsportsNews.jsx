@@ -27,6 +27,7 @@ export default function SuperAdminEsportsNews({ showToast }) {
 
       // Direct RSS2JSON fallback if Render backend is still deploying
       const feeds = [
+        { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports' },
         { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport' },
         { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official' }
       ];
@@ -98,7 +99,7 @@ export default function SuperAdminEsportsNews({ showToast }) {
             Web Researcher &amp; Daily Blog Generator (Google &amp; Microsoft Bing)
           </h3>
           <p className="text-[11px] text-[#6B7280] mt-0.5">
-            Searches web engines (Google &amp; Microsoft Bing) and official esports sites to create 5+ daily blogs with verified Cover Image, Heading, and Message Body (+ daily email reminder).
+            Searches web engines (Google &amp; Microsoft Bing) and official esports sites to create 6+ daily blogs with verified Cover Image, Heading, and Message Body (+ daily email reminder).
           </p>
         </div>
         <div className="flex items-center gap-2">
