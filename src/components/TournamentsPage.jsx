@@ -594,44 +594,47 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
                         <span className="text-sm font-extrabold text-black group-hover:text-gold-primary transition-colors font-mono">{tourney.prizePool}</span>
                       </div>
 
-                      {isRegistered ? (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onNavigate) onNavigate('user-dashboard');
-                          }}
-                          className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-xs flex items-center gap-1 cursor-pointer"
-                        >
-                          <span>Slot Active ✓</span>
-                          <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                        </button>
-                      ) : tourney.isOfficialFetched && tourney.sourceUrl ? (
-                        <a
-                          href={tourney.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="px-3.5 py-1.5 rounded-lg bg-black text-white group-hover:bg-gold-primary group-hover:text-black text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-xs cursor-pointer flex items-center gap-1 group-hover:shadow-md"
-                        >
-                          <span>Official Site</span>
-                          <span className="material-symbols-outlined text-[14px]">open_in_new</span>
-                        </a>
-                      ) : (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onNavigate) {
-                              onNavigate('tournament-register', tourney);
-                            } else {
-                              handleOpenRegister(tourney);
-                            }
-                          }}
-                          className="px-3.5 py-1.5 rounded-lg bg-black text-white group-hover:bg-gold-primary group-hover:text-black text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-xs cursor-pointer flex items-center gap-1 group-hover:shadow-md"
-                        >
-                          <span>Register Match</span>
-                          <span className="material-symbols-outlined text-[14px]">how_to_reg</span>
-                        </button>
-                      )}
+                      {(() => {
+                        const slotParts = String(tourney.slots || '').match(/(\d+)\s*\/\s*(\d+)/);
+                        const isSlotsCompleted = slotParts ? Number(slotParts[1]) >= Number(slotParts[2]) : false;
+                        if (isSlotsCompleted) {
+                          return (
+                            <span className="px-3.5 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-xs font-extrabold uppercase tracking-wider">
+                              Registration Completed
+                            </span>
+                          );
+                        }
+                        if (isRegistered) {
+                          return (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (onNavigate) onNavigate('user-dashboard');
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-xs flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>Slot Active ✓</span>
+                              <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                            </button>
+                          );
+                        }
+                        return (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (onNavigate) {
+                                onNavigate('tournament-register', tourney);
+                              } else {
+                                handleOpenRegister(tourney);
+                              }
+                            }}
+                            className="px-3.5 py-1.5 rounded-lg bg-black text-white group-hover:bg-gold-primary group-hover:text-black text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-xs cursor-pointer flex items-center gap-1 group-hover:shadow-md"
+                          >
+                            <span>Register Match</span>
+                            <span className="material-symbols-outlined text-[14px]">how_to_reg</span>
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>

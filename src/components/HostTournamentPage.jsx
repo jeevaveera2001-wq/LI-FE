@@ -11,6 +11,7 @@ const GAME_OPTIONS = [
 ];
 
 export default function HostTournamentPage({ currentUser, onNavigate }) {
+  const [eventType, setEventType] = useState('TOURNAMENT');
   const [title, setTitle] = useState('');
   const [selectedGame, setSelectedGame] = useState('BGMI');
   const [customGame, setCustomGame] = useState('');
@@ -47,7 +48,10 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
   const numericSlotsPreview = Math.max(1, Number(slotsQuantity) || 25);
   const extraFiveBlocks = Math.ceil(Math.max(0, numericSlotsPreview - 25) / 5);
-  const calculatedHostingFee = 10 + extraFiveBlocks * 10;
+  const isScrimType = eventType === 'SCRIM';
+  const calculatedHostingFee = isScrimType
+    ? 50 + extraFiveBlocks * 25
+    : 10 + extraFiveBlocks * 10;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,7 +59,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
     const finalGame = selectedGame === 'Other' ? customGame.trim() : selectedGame;
     const numericSlots = Math.max(1, Number(slotsQuantity) || 25);
-    const hostingFee = 10 + Math.ceil(Math.max(0, numericSlots - 25) / 5) * 10;
+    const hostingFee = (eventType === 'SCRIM' ? 50 : 10) + Math.ceil(Math.max(0, numericSlots - 25) / 5) * (eventType === 'SCRIM' ? 25 : 10);
 
     if (!title.trim()) {
       setErrorMsg('Please enter a tournament title.');
@@ -99,7 +103,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
         email: currentUser?.email || '',
         hostingFee,
         status: 'PENDING_ADMIN_REVIEW',
-        type: 'TOURNAMENT',
+        type: eventType,
         createdAt: new Date().toISOString()
       };
 
@@ -193,6 +197,36 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Hosting Type *
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setEventType('TOURNAMENT')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                      eventType === 'TOURNAMENT'
+                        ? 'bg-gray-900 text-white border-gray-900'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    Tournament (₹10 / 25 slots, +₹10 per 5 extra)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEventType('SCRIM')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                      eventType === 'SCRIM'
+                        ? 'bg-gray-900 text-white border-gray-900'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    Scrims (₹50 / 25 slots, +₹25 per 5 extra)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
                   Tournament Title *
                 </label>
                 <input
@@ -283,7 +317,9 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
                   />
                   <span className="text-[10px] text-amber-700 font-semibold mt-1 block">
-                    Up to 25 slots: ₹10 &bull; +₹10 per 5 extra slots (Current Fee: ₹{calculatedHostingFee})
+                    {isScrimType
+                      ? `Scrims: Up to 25 slots ₹50 • +₹25 per 5 extra slots (Current Fee: ₹${calculatedHostingFee})`
+                      : `Tournament: Up to 25 slots ₹10 • +₹10 per 5 extra slots (Current Fee: ₹${calculatedHostingFee})`}
                   </span>
                 </div>
 

@@ -10,7 +10,27 @@ export function getIstDateKey(dateInput = new Date()) {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD
 }
 
-export function getDailyTournamentFee(userEmail = '', hostedList = null) {
+export function getTournamentOrScrimFee(type = 'TOURNAMENT', slots = 25) {
+  const numericSlots = Math.max(1, Number(slots) || 25);
+  const extraFiveBlocks = Math.ceil(Math.max(0, numericSlots - 25) / 5);
+  const isScrim = String(type || '').toUpperCase() === 'SCRIM';
+  if (isScrim) {
+    return {
+      fee: 50 + extraFiveBlocks * 25,
+      baseFee: 50,
+      extraPerFiveSlots: 25,
+      slots: numericSlots
+    };
+  }
+  return {
+    fee: 10 + extraFiveBlocks * 10,
+    baseFee: 10,
+    extraPerFiveSlots: 10,
+    slots: numericSlots
+  };
+}
+
+export function getDailyTournamentFee(userEmail = '', hostedList = null, slots = 25, type = 'TOURNAMENT') {
   const todayKey = getIstDateKey(new Date());
   const cleanEmail = (userEmail || '').trim().toLowerCase();
 
