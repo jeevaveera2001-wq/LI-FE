@@ -49,7 +49,6 @@ export function loadLiveTournaments() {
       instagramUrl: item.instagramUrl || '',
       sourceUrl: item.sourceUrl || '',
       youtubeUrl: item.youtubeUrl || '',
-      instagramUrl: item.instagramUrl || '',
       isOfficialFetched: Boolean(item.isOfficialFetched || (item.sourceUrl && !item.isUserSubmitted)),
       roomCode: item.roomCode || '',
       roomPass: item.roomPass || '',
@@ -388,6 +387,8 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
     if (activeFilter === 'PUBG') return t.category === 'PUBG';
     if (activeFilter === 'FREEFIRE') return t.category === 'FREEFIRE';
     if (activeFilter === 'OTHER') return t.category === 'OTHER';
+    if (activeFilter === 'OFFICIAL_LINKS') return Boolean(t.isOfficialFetched);
+    if (activeFilter === 'USER_HOSTED') return !t.isOfficialFetched;
     return true;
   });
 
@@ -535,6 +536,30 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
               >
                 <span>🎮</span>
                 <span>Tactical &amp; PC</span>
+              </button>
+
+              <button
+                onClick={() => handleFilterChange('OFFICIAL_LINKS')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  activeFilter === 'OFFICIAL_LINKS'
+                    ? 'bg-black text-gold-primary shadow-md border border-gold-primary'
+                    : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200'
+                }`}
+              >
+                <span>🔗</span>
+                <span>Official Links Only</span>
+              </button>
+
+              <button
+                onClick={() => handleFilterChange('USER_HOSTED')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  activeFilter === 'USER_HOSTED'
+                    ? 'bg-emerald-600 text-white shadow-md'
+                    : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200'
+                }`}
+              >
+                <span>⚡</span>
+                <span>User Hosted (Register)</span>
               </button>
             </div>
 
