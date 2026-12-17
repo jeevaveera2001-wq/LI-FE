@@ -3,21 +3,21 @@ export const DEFAULT_GAMES_CATALOG = [
     id: 'bgmi',
     name: 'BGMI',
     genre: 'Battle Royale',
-    logo: '/assets/tournament_bgmi_showdown_4k.jpg',
+    logo: '/assets/games/bgmi_official.jpg',
     approved: true
   },
   {
     id: 'pubg',
     name: 'PUBG',
     genre: 'Battle Royale',
-    logo: '/assets/tournament_pubg_mobile_4k.jpg',
+    logo: '/assets/games/pubg_official.jpg',
     approved: true
   },
   {
     id: 'free-fire',
     name: 'Free Fire',
     genre: 'Battle Royale',
-    logo: '/assets/tournament_bgmi_lan_warriors_4k.jpg',
+    logo: '/assets/games/freefire_official.png',
     approved: true
   },
   {
@@ -57,7 +57,7 @@ export const DEFAULT_GAMES_CATALOG = [
   }
 ];
 
-export const GAMES_CATALOG_VERSION = 2;
+export const GAMES_CATALOG_VERSION = 3;
 
 export function getManagedGamesList() {
   if (typeof window === 'undefined') return DEFAULT_GAMES_CATALOG;
