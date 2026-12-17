@@ -7,38 +7,77 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
   const [cardSlots, setCardSlots] = useState(() => getCardSlotsFromStorage());
 
   useEffect(() => {
-    const mergeWithDefaults = (cloudSlots) => {
+    const apiBase =
+      import.meta.env.VITE_API_URL ||
+      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? '/api'
+        : 'https://li-be.onrender.com/api');
+
+    const mergeWithDefaultsAndHourlyAi = async (cloudSlots) => {
       const defaults = getCardSlotsFromStorage();
-      if (!Array.isArray(cloudSlots) || cloudSlots.length !== 4) return defaults;
-      return cloudSlots.map((slot, idx) => {
-        if (slot && slot.url && slot.url.trim() !== '' && !slot.isUnavailable) {
-          return slot;
+      let baseSlots = defaults;
+      if (Array.isArray(cloudSlots) && cloudSlots.length === 4) {
+        baseSlots = cloudSlots.map((slot, idx) => {
+          if (slot && slot.url && slot.url.trim() !== '' && !slot.isUnavailable) {
+            return slot;
+          }
+          return defaults[idx];
+        });
+      }
+
+      // Fetch hourly AI live streams for any non-paid / non-manual slots
+      try {
+        const resp = await fetch(`${apiBase}/ai-fetch/social-research/latest`);
+        if (resp.ok) {
+          const data = await resp.json();
+          const liveAi = Array.isArray(data?.results)
+            ? data.results.filter((r) => r && r.platform === 'youtube' && r.url)
+            : [];
+          let aiIdx = 0;
+          baseSlots = baseSlots.map((slot) => {
+            const isPaidStatic = slot && slot.url && !slot.isDefault && !slot.isAiAuto;
+            if (isPaidStatic) return slot; // Paid subscription / admin-assigned slots stay static
+            const nextAi = liveAi[aiIdx];
+            if (!nextAi) return slot;
+            aiIdx += 1;
+            return {
+              ...slot,
+              title: nextAi.title,
+              url: nextAi.url,
+              channelName: nextAi.channelName,
+              organizer: nextAi.channelName,
+              thumbnail: nextAi.thumbnail,
+              isDefault: false,
+              isUnavailable: false,
+              isAiAuto: true
+            };
+          });
         }
-        return defaults[idx];
-      });
+      } catch (e) {}
+
+      setCardSlots(baseSlots);
     };
 
-    // Fetch slots from MongoDB cloud database, keeping default Global/India replays if a slot is empty
-    fetchCloudCardSlots().then(slots => {
-      setCardSlots(mergeWithDefaults(slots));
-    }).catch(() => {});
-
-    const handleUpdate = () => {
+    const refreshSlots = () => {
       setCardSlots(getCardSlotsFromStorage());
-      fetchCloudCardSlots().then(slots => {
-        setCardSlots(mergeWithDefaults(slots));
-      }).catch(() => {});
+      fetchCloudCardSlots()
+        .then((slots) => mergeWithDefaultsAndHourlyAi(slots))
+        .catch(() => mergeWithDefaultsAndHourlyAi(null));
     };
 
-    window.addEventListener('storage', handleUpdate);
-    window.addEventListener('lt_tournament_hosted', handleUpdate);
-    window.addEventListener('lt_stream_updated', handleUpdate);
-    window.addEventListener('lt_broadcast_approved', handleUpdate);
+    refreshSlots();
+    const hourlyTimer = setInterval(refreshSlots, 60 * 60 * 1000);
+
+    window.addEventListener('storage', refreshSlots);
+    window.addEventListener('lt_tournament_hosted', refreshSlots);
+    window.addEventListener('lt_stream_updated', refreshSlots);
+    window.addEventListener('lt_broadcast_approved', refreshSlots);
     return () => {
-      window.removeEventListener('storage', handleUpdate);
-      window.removeEventListener('lt_tournament_hosted', handleUpdate);
-      window.removeEventListener('lt_stream_updated', handleUpdate);
-      window.removeEventListener('lt_broadcast_approved', handleUpdate);
+      clearInterval(hourlyTimer);
+      window.removeEventListener('storage', refreshSlots);
+      window.removeEventListener('lt_tournament_hosted', refreshSlots);
+      window.removeEventListener('lt_stream_updated', refreshSlots);
+      window.removeEventListener('lt_broadcast_approved', refreshSlots);
     };
   }, []);
 

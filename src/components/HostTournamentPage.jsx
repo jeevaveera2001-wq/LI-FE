@@ -19,7 +19,8 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
   const [slotsQuantity, setSlotsQuantity] = useState('25');
   const [regStartDate, setRegStartDate] = useState('');
   const [regEndDate, setRegEndDate] = useState('');
-  const [matchDate, setMatchDate] = useState('');
+  const [tourneyStartDate, setTourneyStartDate] = useState('');
+  const [tourneyEndDate, setTourneyEndDate] = useState('');
   const [entryFee, setEntryFee] = useState('FREE');
   const [whatsapp, setWhatsapp] = useState('');
   const [coverImage, setCoverImage] = useState('');
@@ -99,8 +100,8 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
       setErrorMsg('Please provide a mandatory WhatsApp community link.');
       return;
     }
-    if (!regStartDate || !regEndDate || !matchDate) {
-      setErrorMsg('Please provide Registration Start, Registration End, and Tournament Date & Time.');
+    if (!regStartDate || !regEndDate || !tourneyStartDate || !tourneyEndDate) {
+      setErrorMsg('Please provide Registration Start/End and Tournament Start/End Date & Time.');
       return;
     }
 
@@ -117,8 +118,10 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
           format: isChessGame ? 'Solo vs Solo' : 'Squad',
           registrationStart: regStartDate,
           registrationEnd: regEndDate,
-          schedule: matchDate,
-          timing: matchDate,
+          tournamentStart: tourneyStartDate,
+          tournamentEnd: tourneyEndDate,
+          schedule: `${tourneyStartDate} to ${tourneyEndDate}`,
+          timing: tourneyStartDate,
           entryFee: entryFee.trim() || 'FREE',
           image: coverImage.trim(),
           coverImage: coverImage.trim(),
@@ -396,21 +399,6 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Tournament Date &amp; Time *
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={matchDate}
-                    onChange={(e) => setMatchDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
                     Registration Start Date &amp; Time *
                   </label>
                   <input
@@ -421,7 +409,9 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
                     Registration End Date &amp; Time *
@@ -434,6 +424,32 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Tournament Start Date &amp; Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={tourneyStartDate}
+                    onChange={(e) => setTourneyStartDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Tournament End Date &amp; Time *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={tourneyEndDate}
+                  onChange={(e) => setTourneyEndDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                />
               </div>
 
               <div>
