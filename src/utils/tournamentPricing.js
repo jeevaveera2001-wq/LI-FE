@@ -10,8 +10,19 @@ export function getIstDateKey(dateInput = new Date()) {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD
 }
 
-export function getTournamentOrScrimFee(type = 'TOURNAMENT', slots = 25) {
+export function getTournamentOrScrimFee(type = 'TOURNAMENT', slots = 25, game = '') {
   const numericSlots = Math.max(1, Number(slots) || 25);
+  const isChess = String(game || '').toLowerCase().includes('chess');
+  if (isChess) {
+    const chessBlocks = Math.ceil(numericSlots / 5);
+    return {
+      fee: chessBlocks * 10,
+      baseFee: 10,
+      extraPerFiveSlots: 10,
+      slots: numericSlots,
+      isChess: true
+    };
+  }
   const extraFiveBlocks = Math.ceil(Math.max(0, numericSlots - 25) / 5);
   const isScrim = String(type || '').toUpperCase() === 'SCRIM';
   if (isScrim) {

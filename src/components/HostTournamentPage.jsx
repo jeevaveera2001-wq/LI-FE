@@ -57,8 +57,11 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
   const numericSlotsPreview = Math.max(1, Number(slotsQuantity) || 25);
   const extraFiveBlocks = Math.ceil(Math.max(0, numericSlotsPreview - 25) / 5);
   const isScrimType = eventType === 'SCRIM';
+  const isChessSelected = selectedGame === 'Chess' || (selectedGame === 'Other' && customGame.toLowerCase().includes('chess'));
   const calculatedHostingFee = isSuperAdmin
     ? 0
+    : isChessSelected
+    ? Math.ceil(numericSlotsPreview / 5) * 10
     : (isScrimType ? 50 + extraFiveBlocks * 25 : 10 + extraFiveBlocks * 10);
 
   const handleSubmit = async (e) => {
@@ -67,8 +70,11 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
     const finalGame = selectedGame === 'Other' ? customGame.trim() : selectedGame;
     const numericSlots = Math.max(1, Number(slotsQuantity) || 25);
+    const isChessGame = finalGame.toLowerCase().includes('chess');
     const hostingFee = isSuperAdmin
       ? 0
+      : isChessGame
+      ? Math.ceil(numericSlots / 5) * 10
       : ((eventType === 'SCRIM' ? 50 : 10) + Math.ceil(Math.max(0, numericSlots - 25) / 5) * (eventType === 'SCRIM' ? 25 : 10));
 
     if (!title.trim()) {
@@ -368,7 +374,11 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
                   />
                   <span className="text-[10px] text-amber-700 font-semibold mt-1 block">
-                    {isScrimType
+                    {isSuperAdmin
+                      ? 'Super Admin: ₹0 Free Hosting'
+                      : isChessSelected
+                      ? `Chess: ₹10 for every 5 slots (Current Fee: ₹${calculatedHostingFee})`
+                      : isScrimType
                       ? `Scrims: Up to 25 slots ₹50 • +₹25 per 5 extra slots (Current Fee: ₹${calculatedHostingFee})`
                       : `Tournament: Up to 25 slots ₹10 • +₹10 per 5 extra slots (Current Fee: ₹${calculatedHostingFee})`}
                   </span>
