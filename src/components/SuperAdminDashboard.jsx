@@ -48,6 +48,11 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
     return role === 'SUPERADMIN' || role === 'SUPER_ADMIN' || email === 'superadmin@lt.in' || currentUser.isSuperAdmin === true;
   }, [currentUser]);
 
+  const isDigitalMarketingManager = useMemo(() => {
+    if (!currentUser || isSuperAdmin) return false;
+    return (currentUser.role || '').toLowerCase() === 'digital_marketing_manager';
+  }, [currentUser, isSuperAdmin]);
+
   // Suspicious Reports Queue State
   const [suspiciousReports, setSuspiciousReports] = useState(() => {
     try {
@@ -61,8 +66,10 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
     return suspiciousReports.filter(r => r.status === 'PENDING' || r.status === 'UNDER_REVIEW').length;
   }, [suspiciousReports]);
 
-  // Navigation active tab: defaults to exact LiveTournaments Dashboard ('dashboard')
-  const [activeTab, setActiveTab] = useState('dashboard');
+  // Navigation active tab: Digital Marketing Manager lands on user-data; others on dashboard
+  const [activeTab, setActiveTab] = useState(() => (
+    currentUser && (currentUser.role || '').toLowerCase() === 'digital_marketing_manager' ? 'user-data' : 'dashboard'
+  ));
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
@@ -2588,6 +2595,8 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
 
         {/* Sidebar Nav Items (Exact 9 Dedicated Sections per User Architecture Spec) */}
         <div className="flex-1 overflow-hidden px-3 py-2 space-y-1 text-[11px] font-medium">
+          {!isDigitalMarketingManager && (
+          <>
           {/* 1. Present Day & Dashboard */}
           <button
             onClick={() => { setActiveTab('dashboard'); setSidebarOpen(false); }}
@@ -2651,6 +2660,8 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
               </span>
             )}
           </button>
+          </>
+          )}
 
           {/* 5. Broadcast & Live Streams Dedicated Section */}
           <button
@@ -2726,16 +2737,14 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             )}
           </button>
 
-          {/* 5. User Data (Super Admin Only — Hidden from Admin & Staff) */}
-          {isSuperAdmin && (
-            <button
-              onClick={() => { setActiveTab('user-data'); setSidebarOpen(false); }}
-              className={`nagulan-sidebar-btn ${activeTab === 'user-data' || activeTab === 'user-database' ? 'active' : ''}`}
-            >
-              <span className="material-symbols-outlined text-[16px]">groups</span>
-              <span className="flex-1 text-left">User Data</span>
-            </button>
-          )}
+          {/* 5. User Data (Visible to Super Admin, Admin, Operations Manager, Digital Marketing Manager; VIP/Moderation restricted to Super Admin) */}
+          <button
+            onClick={() => { setActiveTab('user-data'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'user-data' || activeTab === 'user-database' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px]">groups</span>
+            <span className="flex-1 text-left">User Data</span>
+          </button>
 
           {/* 5b. Staff Management (Super Admin Only) */}
           {isSuperAdmin && (
@@ -3000,15 +3009,13 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
           )}
         </button>
 
-        {isSuperAdmin && (
-          <button
-            onClick={() => setActiveTab('user-data')}
-            className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'user-data' || activeTab === 'user-database' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
-          >
-            <span className="material-symbols-outlined text-[14px]">groups</span>
-            <span>User Data</span>
-          </button>
-        )}
+        <button
+          onClick={() => setActiveTab('user-data')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'user-data' || activeTab === 'user-database' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+        >
+          <span className="material-symbols-outlined text-[14px]">groups</span>
+          <span>User Data</span>
+        </button>
 
         {isSuperAdmin && (
           <button
@@ -4787,7 +4794,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         {/* ========================================================
             VIEW 3: USER DATABASE (SPECIFIC USER IDs & ACTIVE, SUSPEND, BLOCK CONTROLS)
             ======================================================== */}
-        {isSuperAdmin && (activeTab === 'user-data' || activeTab === 'user-database' || activeTab === 'all-in-one') && (
+        {(activeTab === 'user-data' || activeTab === 'user-database' || (isSuperAdmin && activeTab === 'all-in-one')) && (
           <section className="bg-white rounded-[16px] p-5 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)] space-y-4 animate-fade-in">
             {/* Header & Overall Counter Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#F3F4F6]">
@@ -4887,7 +4894,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                     <th className="py-3 px-3.5">Record &amp; Score</th>
                     <th className="py-3 px-3.5">Wallet</th>
                     <th className="py-3 px-3.5">Status</th>
-                    <th className="py-3 px-3.5 text-right">VIP Clearances &amp; Moderation</th>
+                    {isSuperAdmin && <th className="py-3 px-3.5 text-right">VIP Clearances &amp; Moderation</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E7EB]">
@@ -5009,85 +5016,86 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                           </span>
                         </td>
 
+                        {isSuperAdmin && (
                         <td className="py-3 px-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                            {/* Broadcast VIP Quick Toggle */}
-                            <button
-                              onClick={() => handleGrantUserClearances(user.userId, { broadcast: !user.hasBroadcastVip })}
-                              className={`px-2 py-1 rounded font-bold text-[10px] cursor-pointer transition-all ${
-                                user.hasBroadcastVip
-                                  ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
-                                  : 'bg-red-600 hover:bg-red-700 text-white shadow-xs'
-                              }`}
-                              title={user.hasBroadcastVip ? 'Revoke broadcast VIP membership' : 'Grant direct broadcast live stream membership'}
-                            >
-                              {user.hasBroadcastVip ? '🎥 VIP Active' : '🎥 + VIP Stream'}
-                            </button>
-
-                            {/* Direct Clearances Modal Trigger */}
-                            <button
-                              onClick={() => {
-                                setClearanceModalUser(user);
-                                setClearanceOptions({
-                                  broadcast: !!user.hasBroadcastVip,
-                                  featured: !!user.hasFeaturedApproval,
-                                  scrims: !!user.hasScrimsApproval,
-                                  tournaments: !!user.hasTourneyApproval
-                                });
-                              }}
-                              className="px-2 py-1 rounded bg-gradient-to-r from-[#DFBD78] to-[#C5A059] hover:from-[#C5A059] hover:to-[#DFBD78] text-black font-bold text-[10px] shadow-xs cursor-pointer flex items-center gap-1"
-                              title="Grant direct approvals for broadcasts, featured listings, scrims, and tournaments"
-                            >
-                              <span className="material-symbols-outlined text-[12px]">verified</span>
-                              <span>Clearances</span>
-                            </button>
-
-                            {user.status !== 'ACTIVE' && (
+                          <details className="relative inline-block text-left">
+                            <summary className="list-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1F2937] hover:bg-black text-white text-[11px] font-bold cursor-pointer select-none shadow-xs">
+                              <span className="material-symbols-outlined text-[14px] text-[#DFBD78]">tune</span>
+                              <span>Manage / VIP</span>
+                              <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                            </summary>
+                            <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white border border-gray-200 shadow-2xl z-30 p-2 flex flex-col gap-1.5 text-left">
                               <button
-                                onClick={() => handleUpdateUserStatus(user.userId, 'ACTIVE')}
-                                className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] border border-emerald-200 cursor-pointer"
+                                onClick={() => handleGrantUserClearances(user.userId, { broadcast: !user.hasBroadcastVip })}
+                                className={`w-full text-left px-2.5 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer transition-all ${
+                                  user.hasBroadcastVip
+                                    ? 'bg-red-50 hover:bg-red-100 text-red-700'
+                                    : 'bg-red-600 hover:bg-red-700 text-white'
+                                }`}
                               >
-                                ✓ Activate
+                                {user.hasBroadcastVip ? '🎥 Revoke VIP Stream' : '🎥 + Grant VIP Stream'}
                               </button>
-                            )}
-                            {user.status !== 'SUSPENDED' && (
-                              <button
-                                onClick={() => handleUpdateUserStatus(user.userId, 'SUSPENDED')}
-                                className="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px] border border-amber-200 cursor-pointer"
-                              >
-                                ⚠️ Suspend
-                              </button>
-                            )}
-                            {user.status !== 'BLOCKED' && (
-                              <button
-                                onClick={() => handleUpdateUserStatus(user.userId, 'BLOCKED')}
-                                className="px-2 py-1 rounded bg-gray-900 hover:bg-black text-rose-300 font-bold text-[10px] cursor-pointer"
-                              >
-                                🚫 Block
-                              </button>
-                            )}
 
-                            {/* Clear Tournament & Match History */}
-                            <button
-                              onClick={() => handleClearUserTournamentHistory(user.userId, user.email, user.name)}
-                              className="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 hover:text-amber-900 font-bold text-[10px] border border-amber-300 cursor-pointer flex items-center gap-1 transition-colors"
-                              title="Wipe tournament records, hosted rooms, and reset match stats to 0"
-                            >
-                              <span className="material-symbols-outlined text-[12px]">history_toggle_off</span>
-                              <span>Clear History</span>
-                            </button>
+                              <button
+                                onClick={() => {
+                                  setClearanceModalUser(user);
+                                  setClearanceOptions({
+                                    broadcast: !!user.hasBroadcastVip,
+                                    featured: !!user.hasFeaturedApproval,
+                                    scrims: !!user.hasScrimsApproval,
+                                    tournaments: !!user.hasTourneyApproval
+                                  });
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px] cursor-pointer flex items-center gap-1.5"
+                              >
+                                <span className="material-symbols-outlined text-[13px]">verified</span>
+                                <span>VIP Clearances</span>
+                              </button>
 
-                            {/* Permanent Cascade Account Deletion */}
-                            <button
-                              onClick={() => handleDeleteUser(user.userId)}
-                              className="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 font-bold text-[10px] border border-rose-200 cursor-pointer flex items-center gap-1 transition-colors"
-                              title="Permanently delete user account and wipe all conducted tournaments"
-                            >
-                              <span className="material-symbols-outlined text-[12px]">delete</span>
-                              <span>Delete</span>
-                            </button>
-                          </div>
+                              {user.status !== 'ACTIVE' && (
+                                <button
+                                  onClick={() => handleUpdateUserStatus(user.userId, 'ACTIVE')}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] cursor-pointer"
+                                >
+                                  ✓ Activate User
+                                </button>
+                              )}
+                              {user.status !== 'SUSPENDED' && (
+                                <button
+                                  onClick={() => handleUpdateUserStatus(user.userId, 'SUSPENDED')}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[11px] cursor-pointer"
+                                >
+                                  ⚠️ Suspend User
+                                </button>
+                              )}
+                              {user.status !== 'BLOCKED' && (
+                                <button
+                                  onClick={() => handleUpdateUserStatus(user.userId, 'BLOCKED')}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-rose-300 font-bold text-[11px] cursor-pointer"
+                                >
+                                  🚫 Block User
+                                </button>
+                              )}
+
+                              <button
+                                onClick={() => handleClearUserTournamentHistory(user.userId, user.email, user.name)}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] cursor-pointer flex items-center gap-1.5"
+                              >
+                                <span className="material-symbols-outlined text-[13px]">history_toggle_off</span>
+                                <span>Clear History</span>
+                              </button>
+
+                              <button
+                                onClick={() => handleDeleteUser(user.userId)}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer flex items-center gap-1.5"
+                              >
+                                <span className="material-symbols-outlined text-[13px]">delete</span>
+                                <span>Delete Account</span>
+                              </button>
+                            </div>
+                          </details>
                         </td>
+                        )}
                       </tr>
                     ))}
                 </tbody>
