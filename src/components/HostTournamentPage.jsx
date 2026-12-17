@@ -17,6 +17,8 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
   const [customGame, setCustomGame] = useState('');
   const [prizeAmount, setPrizeAmount] = useState('');
   const [slotsQuantity, setSlotsQuantity] = useState('25');
+  const [regStartDate, setRegStartDate] = useState('');
+  const [regEndDate, setRegEndDate] = useState('');
   const [matchDate, setMatchDate] = useState('');
   const [entryFee, setEntryFee] = useState('FREE');
   const [whatsapp, setWhatsapp] = useState('');
@@ -97,6 +99,10 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
       setErrorMsg('Please provide a mandatory WhatsApp community link.');
       return;
     }
+    if (!regStartDate || !regEndDate || !matchDate) {
+      setErrorMsg('Please provide Registration Start, Registration End, and Tournament Date & Time.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -109,7 +115,10 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
           slots: `${numericSlots} Slots`,
           maxSlots: numericSlots,
           format: isChessGame ? 'Solo vs Solo' : 'Squad',
-          schedule: matchDate || 'Upcoming',
+          registrationStart: regStartDate,
+          registrationEnd: regEndDate,
+          schedule: matchDate,
+          timing: matchDate,
           entryFee: entryFee.trim() || 'FREE',
           image: coverImage.trim(),
           coverImage: coverImage.trim(),
@@ -387,12 +396,41 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Match Date &amp; Time
+                    Tournament Date &amp; Time *
                   </label>
                   <input
                     type="datetime-local"
+                    required
                     value={matchDate}
                     onChange={(e) => setMatchDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Registration Start Date &amp; Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={regStartDate}
+                    onChange={(e) => setRegStartDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Registration End Date &amp; Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={regEndDate}
+                    onChange={(e) => setRegEndDate(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
