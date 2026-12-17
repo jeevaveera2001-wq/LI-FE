@@ -25,14 +25,73 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       (typeof window !== 'undefined' && window.location.hostname === 'localhost'
         ? '/api'
         : 'https://li-be.onrender.com/api');
+
+    const mergeAndStore = (mapped) => {
+      if (!Array.isArray(mapped) || mapped.length === 0) return;
+      setDailyNewsBlogs((prev) => {
+        const seen = new Set();
+        const combined = [...mapped, ...prev].filter((item) => {
+          const key = (item.image || '').split('?')[0].toLowerCase().trim();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        try { localStorage.setItem('lt_archived_news_blogs', JSON.stringify(combined.slice(0, 100))); } catch (e) {}
+        return combined;
+      });
+    };
+
+    const loadOfficialNewsFallback = async () => {
+      try {
+        const feeds = [
+          { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport', game: 'BGMI' },
+          { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official', game: 'Chess.com' }
+        ];
+        const resps = await Promise.all(
+          feeds.map((f) =>
+            fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => ({ d, ...f }))
+              .catch(() => ({ d: null, ...f }))
+          )
+        );
+        const mapped = [];
+        resps.forEach(({ d, sourceName, game }) => {
+          if (d?.status === 'ok' && Array.isArray(d.items)) {
+            d.items.forEach((it, idx) => {
+              const imgMatch = (it.content || it.description || '').match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+              const cover = (it.thumbnail && it.thumbnail.startsWith('http') ? it.thumbnail : '') || (it.enclosure?.link && it.enclosure.link.startsWith('http') ? it.enclosure.link : '') || (imgMatch ? imgMatch[1] : '');
+              const body = String(it.description || it.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+              if (cover && it.title && body.length >= 40) {
+                mapped.push({
+                  id: `news_${sourceName}_${idx}_${it.guid || it.link}`,
+                  title: it.title,
+                  game,
+                  year: String(new Date().getFullYear()),
+                  category: 'Official Esports News',
+                  image: cover,
+                  summary: body.slice(0, 180) + (body.length > 180 ? '...' : ''),
+                  content: body,
+                  backlinks: it.link ? [{ label: sourceName, url: it.link }] : [],
+                  date: it.pubDate ? new Date(it.pubDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today',
+                  author: `${sourceName} Official Feed`
+                });
+              }
+            });
+          }
+        });
+        mergeAndStore(mapped);
+      } catch (e) {}
+    };
+
     fetch(`${apiBase}/ai-fetch/esports-news`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.blogs)) {
+      .then(async (data) => {
+        if (data?.success && Array.isArray(data.blogs) && data.blogs.length > 0) {
           const mapped = data.blogs.map((b) => ({
             id: b.id,
             title: b.title,
-            game: 'Esports News',
+            game: (b.sourceName || '').toLowerCase().includes('chess') ? 'Chess.com' : 'BGMI',
             year: String(new Date().getFullYear()),
             category: 'Official Esports News',
             image: b.coverImage,
@@ -43,26 +102,21 @@ export default function BlogsPage({ onNavigate, currentUser }) {
             date: b.date,
             author: b.author || 'Esports News AI'
           }));
-          setDailyNewsBlogs((prev) => {
-            const seen = new Set();
-            const combined = [...mapped, ...prev].filter((item) => {
-              const key = (item.image || '').split('?')[0].toLowerCase();
-              if (!key || seen.has(key)) return false;
-              seen.add(key);
-              return true;
-            });
-            try { localStorage.setItem('lt_archived_news_blogs', JSON.stringify(combined.slice(0, 100))); } catch (e) {}
-            return combined;
-          });
+          mergeAndStore(mapped);
+        } else {
+          await loadOfficialNewsFallback();
         }
       })
-      .catch(() => {});
+      .catch(async () => {
+        await loadOfficialNewsFallback();
+      });
   }, []);
 
   const allBlogs = useMemo(() => {
-    const merged = [...dailyNewsBlogs, ...customBlogs, ...OFFICIAL_BLOGS_DATA];
+    const merged = [...dailyNewsBlogs, ...customBlogs];
+    const finalMerged = merged.length >= 4 ? merged : [...merged, ...OFFICIAL_BLOGS_DATA];
     const seenImages = new Set();
-    return merged.filter((b) => {
+    return finalMerged.filter((b) => {
       if (!b || !b.image) return false;
       const imgKey = String(b.image).split('?')[0].toLowerCase().trim();
       if (!imgKey || seenImages.has(imgKey)) return false;

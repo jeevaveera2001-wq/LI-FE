@@ -18,8 +18,9 @@ export default function TournamentRegistrationPage({ tourney, onNavigate, curren
     image: '/assets/tournament_bgmi_showdown_4k.jpg'
   };
 
-  const isDuo = activeTourney.squadType?.toLowerCase() === 'duo' || activeTourney.format?.toLowerCase().includes('duo');
-  const isSolo = activeTourney.squadType?.toLowerCase() === 'solo' || activeTourney.format?.toLowerCase().includes('solo');
+  const isChess = (activeTourney.game || '').toLowerCase().includes('chess') || activeTourney.category === 'CHESS';
+  const isDuo = !isChess && (activeTourney.squadType?.toLowerCase() === 'duo' || activeTourney.format?.toLowerCase().includes('duo'));
+  const isSolo = isChess || activeTourney.squadType?.toLowerCase() === 'solo' || activeTourney.format?.toLowerCase().includes('solo');
   const isSquad = !isDuo && !isSolo;
 
   // Active user helper
@@ -561,22 +562,26 @@ export default function TournamentRegistrationPage({ tourney, onNavigate, curren
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">In-Game Name (IGN)</label>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                            {isChess ? 'Player Name' : 'In-Game Name (IGN)'}
+                          </label>
                           <input
                             type="text"
                             required
-                            placeholder="Username"
+                            placeholder={isChess ? 'Full Name' : 'Username'}
                             value={p1Ign}
                             onChange={(e) => setP1Ign(e.target.value)}
                             className="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 focus:border-gold-primary focus:outline-hidden bg-white text-gray-900 font-medium"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">In-Game Character UID</label>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                            {isChess ? 'Chess.com ID / Username' : 'In-Game Character UID'}
+                          </label>
                           <input
                             type="text"
                             required
-                            placeholder="Character UID"
+                            placeholder={isChess ? 'e.g. MagnusCarlsen' : 'Character UID'}
                             value={p1Uid}
                             onChange={(e) => setP1Uid(e.target.value)}
                             className="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 focus:border-gold-primary focus:outline-hidden bg-white text-gray-900 font-medium font-mono"

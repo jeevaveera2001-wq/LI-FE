@@ -108,6 +108,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
           prizePool: prizeAmount.trim().startsWith('₹') ? prizeAmount.trim() : `₹ ${prizeAmount.trim()}`,
           slots: `${numericSlots} Slots`,
           maxSlots: numericSlots,
+          format: isChessGame ? 'Solo vs Solo' : 'Squad',
           schedule: matchDate || 'Upcoming',
           entryFee: entryFee.trim() || 'FREE',
           image: coverImage.trim(),
@@ -368,7 +369,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                     type="number"
                     required
                     min={1}
-                    max={250}
+                    max={isChessSelected ? 100000 : 250}
                     value={slotsQuantity}
                     onChange={(e) => handleSlotsChange(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
