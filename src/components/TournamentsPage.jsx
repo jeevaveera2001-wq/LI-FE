@@ -19,16 +19,19 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
     const loadAllWithRemote = () => {
       const localList = loadLiveTournaments();
       setLiveTournaments(localList);
-      fetch(`${apiBase}/ai-fetch/tournaments?game=ALL`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.success && Array.isArray(data.tournaments) && data.tournaments.length > 0) {
-            const fetched = data.tournaments
+      Promise.all([
+        fetch(`${apiBase}/ai-fetch/tournaments?game=ALL`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`${apiBase}/ai-fetch/social-research/latest`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      ])
+        .then(([tourneyData, socialData]) => {
+          const combinedItems = [];
+          if (tourneyData?.success && Array.isArray(tourneyData.tournaments)) {
+            tourneyData.tournaments
               .filter((item) => item && item.cardImage && item.cardImage.startsWith('http'))
-              .map((item) => {
+              .forEach((item) => {
                 const g = (item.game || '').toUpperCase();
                 const cat = g.includes('PUBG') ? 'PUBG' : g.includes('FREE') ? 'FREEFIRE' : g.includes('VALORANT') ? 'OTHER' : 'BGMI';
-                return {
+                combinedItems.push({
                   id: item.id,
                   title: item.title,
                   game: item.game || 'BGMI',
@@ -51,11 +54,54 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
                   isOfficialFetched: true,
                   type: 'TOURNAMENT',
                   isLive: true
-                };
+                });
               });
+          }
+          if (socialData?.success && Array.isArray(socialData.results)) {
+            socialData.results
+              .filter((item) => item && item.thumbnail && item.thumbnail.startsWith('http'))
+              .forEach((item) => {
+                const tLower = (item.title || '').toLowerCase();
+                const cat = tLower.includes('pubg') ? 'PUBG' : tLower.includes('free fire') || tLower.includes('ffws') ? 'FREEFIRE' : tLower.includes('valorant') ? 'OTHER' : 'BGMI';
+                const gameLabel = cat === 'PUBG' ? 'PUBG Mobile' : cat === 'FREEFIRE' ? 'Free Fire MAX' : cat === 'OTHER' ? 'Valorant' : 'BGMI';
+                combinedItems.push({
+                  id: `social_${item.id}`,
+                  title: item.title,
+                  game: gameLabel,
+                  category: cat,
+                  badge: `📡 ${String(item.platform || 'LIVE').toUpperCase()} INDIA`,
+                  badgeColor: item.platform === 'youtube' ? 'bg-red-600 text-white font-extrabold' : item.platform === 'instagram' ? 'bg-pink-600 text-white font-extrabold' : 'bg-blue-600 text-white font-extrabold',
+                  schedule: item.publishedTime || 'Live & Trending • India',
+                  prizePool: 'Official Event',
+                  squadType: 'Squad',
+                  format: `${String(item.platform || 'Social').toUpperCase()} Live`,
+                  map: 'India Circuit',
+                  entryFee: 'OFFICIAL LINK',
+                  slots: 'Open',
+                  image: item.thumbnail,
+                  organizer: item.channelName || 'Official Creator',
+                  channelLink: item.url || '',
+                  sourceUrl: item.url || '',
+                  youtubeUrl: item.platform === 'youtube' ? item.url : '',
+                  instagramUrl: item.platform === 'instagram' ? item.url : '',
+                  isOfficialFetched: true,
+                  type: 'TOURNAMENT',
+                  isLive: true
+                });
+              });
+          }
+          if (combinedItems.length > 0) {
             setLiveTournaments((prev) => {
-              const seen = new Set(prev.map((x) => x.id));
-              return [...prev, ...fetched.filter((x) => !seen.has(x.id))];
+              const seenIds = new Set(prev.map((x) => x.id));
+              const seenImgs = new Set(prev.map((x) => (x.image || '').split('?')[0].toLowerCase()));
+              const uniqueNew = combinedItems.filter((x) => {
+                const imgKey = (x.image || '').split('?')[0].toLowerCase();
+                if (seenIds.has(x.id) || (imgKey && seenImgs.has(imgKey))) return false;
+                seenIds.add(x.id);
+                if (imgKey) seenImgs.add(imgKey);
+                return true;
+              });
+              return [...prev, ...uniqueNew];
             });
           }
         })
