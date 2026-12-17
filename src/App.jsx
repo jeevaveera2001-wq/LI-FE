@@ -193,7 +193,7 @@ export default function App() {
   });
 
   // Global Loaders & Live Update Detection State
-  const APP_VERSION = '2026.12.17.1';
+  const APP_VERSION = '2026.12.17.2';
   const [updateAvailableInfo, setUpdateAvailableInfo] = useState(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);

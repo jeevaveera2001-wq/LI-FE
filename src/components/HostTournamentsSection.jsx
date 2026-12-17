@@ -7,19 +7,26 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
   const [cardSlots, setCardSlots] = useState(() => getCardSlotsFromStorage());
 
   useEffect(() => {
-    // Fetch slots from MongoDB cloud database
+    const mergeWithDefaults = (cloudSlots) => {
+      const defaults = getCardSlotsFromStorage();
+      if (!Array.isArray(cloudSlots) || cloudSlots.length !== 4) return defaults;
+      return cloudSlots.map((slot, idx) => {
+        if (slot && slot.url && slot.url.trim() !== '' && !slot.isUnavailable) {
+          return slot;
+        }
+        return defaults[idx];
+      });
+    };
+
+    // Fetch slots from MongoDB cloud database, keeping default Global/India replays if a slot is empty
     fetchCloudCardSlots().then(slots => {
-      if (Array.isArray(slots) && slots.length === 4) {
-        setCardSlots(slots);
-      }
+      setCardSlots(mergeWithDefaults(slots));
     }).catch(() => {});
 
     const handleUpdate = () => {
       setCardSlots(getCardSlotsFromStorage());
       fetchCloudCardSlots().then(slots => {
-        if (Array.isArray(slots) && slots.length === 4) {
-          setCardSlots(slots);
-        }
+        setCardSlots(mergeWithDefaults(slots));
       }).catch(() => {});
     };
 

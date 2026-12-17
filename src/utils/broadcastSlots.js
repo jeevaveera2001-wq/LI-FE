@@ -78,11 +78,14 @@ export function getCardSlotsFromStorage() {
             ? item.slot
             : (idx + 1 <= 4 ? idx + 1 : 1);
 
+          const hasValidUrl = item.url && item.url.trim() !== '' && !item.isUnavailable;
+          if (!hasValidUrl) return;
+
           slots[targetSlot - 1] = {
             ...item,
             slot: targetSlot,
-            isUnavailable: item.isUnavailable !== undefined ? item.isUnavailable : (!item.url || item.url.trim() === ''),
-            isDefault: item.isDefault || false
+            isUnavailable: false,
+            isDefault: false
           };
         });
         return slots;

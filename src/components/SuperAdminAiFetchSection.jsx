@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { getCardSlotsFromStorage, saveCardSlot, resetCardSlot } from '../utils/broadcastSlots';
 
 export default function SuperAdminAiFetchSection({ showToast }) {
   const [gameFilter, setGameFilter] = useState('ALL');
-  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'live' | 'upcoming'
+  const [typeFilter, setTypeFilter] = useState('upcoming');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fetchedList, setFetchedList] = useState([]);
   const [fetchedAt, setFetchedAt] = useState('');
   const [publishedIds, setPublishedIds] = useState(() => new Set());
+  const [selectedSlot, setSelectedSlot] = useState(1);
+  const [currentSlots, setCurrentSlots] = useState(() => getCardSlotsFromStorage());
 
   const apiBase =
     import.meta.env.VITE_API_URL ||
@@ -24,10 +27,13 @@ export default function SuperAdminAiFetchSection({ showToast }) {
         params: { game: gameFilter, type: typeFilter }
       });
       if (res.data?.success) {
-        setFetchedList(Array.isArray(res.data.tournaments) ? res.data.tournaments : []);
+        const validOnly = (Array.isArray(res.data.tournaments) ? res.data.tournaments : []).filter(
+          (t) => t && t.cardImage && t.cardImage.startsWith('http')
+        );
+        setFetchedList(validOnly);
         setFetchedAt(res.data.fetchedAt || new Date().toISOString());
         if (showToast) {
-          showToast(`🔎 Fetched ${res.data.count || 0} official India esports tournaments!`);
+          showToast(`🔎 Fetched ${validOnly.length} official India tournaments with verified cover images!`);
         }
       } else {
         setErrorMsg(res.data?.error || 'Failed to fetch official tournaments.');
@@ -39,27 +45,52 @@ export default function SuperAdminAiFetchSection({ showToast }) {
     }
   };
 
-  const publishSingleTournament = async (item) => {
+  const handleRemoveExistingSlot = (slotNum) => {
+    resetCardSlot(slotNum);
+    setCurrentSlots(getCardSlotsFromStorage());
+    window.dispatchEvent(new Event('lt_stream_updated'));
+    window.dispatchEvent(new Event('storage'));
+    if (showToast) {
+      showToast(`🗑️ Cleared existing Broadcast Slot #${slotNum}. Ready for new upload!`);
+    }
+  };
+
+  const publishSingleTournament = async (item, slotNumber = selectedSlot) => {
+    if (!item.cardImage || !item.cardImage.startsWith('http')) {
+      if (showToast) showToast('⚠️ Skipped: Verified cover image is required.');
+      return;
+    }
+
     try {
-      await axios.post('/api/ai-fetch/publish', item);
+      await axios.post(`${apiBase}/ai-fetch/publish`, item);
     } catch (e) {}
 
-    // Also push into localStorage live/featured approved queues so Home Arena updates immediately
+    // 1. Update selected Broadcast Slot (1-4)
     try {
-      const isPubg = (item.game || '').toLowerCase().includes('pubg');
-      const isFf = (item.game || '').toLowerCase().includes('free fire');
-      const isVal = (item.game || '').toLowerCase().includes('valorant');
-      const thumbnail = isPubg
-        ? '/assets/tournament_pubg_mobile_4k.jpg'
-        : isFf
-        ? '/assets/tournament_bgmi_lan_warriors_4k.jpg'
-        : '/assets/tournament_bgmi_showdown_4k.jpg';
+      saveCardSlot(slotNumber, {
+        id: 'official_slot_' + item.id,
+        url: item.youtubeUrl || item.sourceUrl,
+        title: item.title,
+        organizer: item.sourceName || 'Official India Esports',
+        clan: 'OFFICIAL',
+        game: item.game || 'BGMI',
+        tournamentType: item.format || 'Official India Event',
+        banner: item.cardImage,
+        logo: item.channelLogo || '',
+        status: 'LIVE',
+        isUnavailable: false,
+        isDefault: false
+      });
+      setCurrentSlots(getCardSlotsFromStorage());
+    } catch (e) {}
 
+    // 2. Also push into Live/Featured Tournaments queue
+    try {
       const liveRoom = {
         id: 'official_' + item.id,
         title: item.title,
         tournament: item.title,
-        game: isVal ? 'VALORANT' : isFf ? 'FREE FIRE MAX' : isPubg ? 'PUBG MOBILE' : 'BATTLEGROUNDS MOBILE INDIA',
+        game: item.game || 'BGMI',
         type: 'TOURNAMENT',
         format: item.format || 'Squad Battle Royale',
         slots: 'Official India Event',
@@ -67,11 +98,13 @@ export default function SuperAdminAiFetchSection({ showToast }) {
         slotCap: 25,
         prize: item.prizePool || 'Official Prize Pool',
         entryFee: 'OFFICIAL ENTRY',
-        timing: item.status === 'LIVE' ? 'LIVE NOW • INDIA' : 'UPCOMING • INDIA',
-        thumbnail,
+        timing: item.dateWindow || 'Live & Upcoming • India',
+        thumbnail: item.cardImage,
         tier: 'OFFICIAL',
-        channelLink: item.sourceUrl || 'https://www.youtube.com/@livetournament_in',
+        channelLink: item.youtubeUrl || item.sourceUrl,
         sourceUrl: item.sourceUrl,
+        youtubeUrl: item.youtubeUrl || '',
+        instagramUrl: item.instagramUrl || '',
         sourceName: item.sourceName,
         status: 'APPROVED',
         createdAt: new Date().toISOString(),
@@ -88,18 +121,20 @@ export default function SuperAdminAiFetchSection({ showToast }) {
       localStorage.setItem('lt_admin_hosting_requests', JSON.stringify([liveRoom, ...filteredHostings]));
       window.dispatchEvent(new Event('storage'));
       window.dispatchEvent(new Event('lt_hosting_requested'));
+      window.dispatchEvent(new Event('lt_stream_updated'));
 
       setPublishedIds((prev) => new Set([...prev, item.id]));
       if (showToast) {
-        showToast(`🚀 Uploaded "${item.title}" to Live Tournaments!`);
+        showToast(`🚀 Uploaded "${item.title}" to Slot #${slotNumber} & Live Tournaments!`);
       }
     } catch (e) {}
   };
 
   const handlePublishAll = async () => {
-    for (const item of fetchedList) {
+    for (let i = 0; i < fetchedList.length; i++) {
+      const item = fetchedList[i];
       if (!publishedIds.has(item.id)) {
-        await publishSingleTournament(item);
+        await publishSingleTournament(item, (i % 4) + 1);
       }
     }
     if (showToast) {
@@ -113,16 +148,16 @@ export default function SuperAdminAiFetchSection({ showToast }) {
         <div>
           <h3 className="text-[15px] font-bold text-[#1F2937] tracking-tight flex items-center gap-2">
             <span className="material-symbols-outlined text-[#C5A059] text-[20px]">travel_explore</span>
-            AI Fetch — Official India Upcoming Esports (Dec 14, 2026 – Dec 30, 2027)
+            AI Fetch — Official India Tournaments &amp; 4-Slot Uploader
           </h3>
           <p className="text-[11px] text-[#6B7280] mt-0.5">
-            Fetches verified, official <strong>upcoming</strong> tournament details across India from Dec 14, 2026 to Dec 30, 2027 (BGMI, Free Fire MAX, Valorant, PUBG Mobile) directly from third-party web sources — zero past events or AI-generated data.
+            Fetches verified official India tournaments with unique YouTube/site cover images. Remove an existing slot below and upload to Slot #1, #2, #3, or #4.
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase">
-            Official Web Sources Only
+            Verified Covers Only
           </span>
           {fetchedList.length > 0 && (
             <button
@@ -136,6 +171,51 @@ export default function SuperAdminAiFetchSection({ showToast }) {
         </div>
       </div>
 
+      {/* 4-Slot Manager: Remove Existing Slot Before Uploading */}
+      <div className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <span className="text-[11px] font-black uppercase tracking-wider text-gray-800">
+            Broadcast Slots (Remove Existing &amp; Select Target Slot)
+          </span>
+          <span className="text-[10px] text-gray-500">
+            Active Target: <strong className="text-black">Slot #{selectedSlot}</strong>
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {currentSlots.map((slot, idx) => {
+            const slotNum = idx + 1;
+            const isTarget = selectedSlot === slotNum;
+            return (
+              <div
+                key={slotNum}
+                onClick={() => setSelectedSlot(slotNum)}
+                className={`p-2.5 rounded-lg border cursor-pointer transition-all flex flex-col justify-between gap-2 ${
+                  isTarget ? 'border-[#C5A059] bg-amber-50/60 ring-1 ring-[#C5A059]' : 'border-gray-200 bg-white'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-black uppercase text-gray-900">Slot #{slotNum}</span>
+                    <span className="text-[9px] font-bold text-gray-500">{slot.isDefault ? 'Default' : 'Custom'}</span>
+                  </div>
+                  <p className="text-[10.5px] font-semibold text-gray-700 truncate mt-0.5">{slot.title}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemoveExistingSlot(slotNum);
+                  }}
+                  className="w-full py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer"
+                >
+                  Remove Existing Slot #{slotNum}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Filter & Fetch Controls */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-[#F9FAFB] p-3.5 rounded-xl border border-[#E5E7EB]">
         <div className="flex items-center gap-2 flex-wrap flex-1">
@@ -144,18 +224,22 @@ export default function SuperAdminAiFetchSection({ showToast }) {
             onChange={(e) => setGameFilter(e.target.value)}
             className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-800 outline-none"
           >
-            <option value="ALL">All India Esports (BGMI, Free Fire, Valorant)</option>
+            <option value="ALL">All India Esports (BGMI, Free Fire, PUBG, Valorant)</option>
             <option value="BGMI">BGMI (Battlegrounds Mobile India)</option>
             <option value="FREEFIRE">Free Fire MAX</option>
+            <option value="PUBG">PUBG Mobile</option>
             <option value="VALORANT">Valorant</option>
           </select>
 
           <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-800 outline-none"
+            value={selectedSlot}
+            onChange={(e) => setSelectedSlot(Number(e.target.value))}
+            className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800 outline-none"
           >
-            <option value="upcoming">Upcoming Only (Dec 14, 2026 – Dec 30, 2027)</option>
+            <option value={1}>Upload Target: Slot #1</option>
+            <option value={2}>Upload Target: Slot #2</option>
+            <option value={3}>Upload Target: Slot #3</option>
+            <option value={4}>Upload Target: Slot #4</option>
           </select>
         </div>
 
@@ -179,7 +263,7 @@ export default function SuperAdminAiFetchSection({ showToast }) {
 
       {fetchedAt && (
         <div className="text-[11px] text-gray-500 flex items-center justify-between">
-          <span>Showing <strong>{fetchedList.length}</strong> official India esports events</span>
+          <span>Showing <strong>{fetchedList.length}</strong> verified official India esports events</span>
           <span className="font-mono">Last fetched: {new Date(fetchedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</span>
         </div>
       )}
@@ -190,7 +274,7 @@ export default function SuperAdminAiFetchSection({ showToast }) {
           <span className="material-symbols-outlined text-[36px] text-gray-400">public</span>
           <h4 className="text-[14px] font-bold text-[#1F2937] mt-1.5">Ready to Fetch Official India Tournaments</h4>
           <p className="text-[11px] text-[#6B7280] max-w-md mx-auto mt-1">
-            Select a game and click <strong>Fetch Official India Tournaments</strong> to pull live ongoing and upcoming room/championship events from third-party esports sources.
+            Click <strong>Fetch Official India Tournaments</strong> to pull events with verified cover images, then choose Slot #1–4 to upload.
           </p>
         </div>
       ) : (
@@ -203,21 +287,20 @@ export default function SuperAdminAiFetchSection({ showToast }) {
                 className="rounded-[12px] border border-[#D1D1D1]/70 bg-white hover:shadow-md transition-shadow flex flex-col justify-between overflow-hidden"
               >
                 <div>
-                  {/* Card Image */}
                   <div className="aspect-[16/9] w-full bg-neutral-900 relative overflow-hidden">
                     <img
-                      src={item.cardImage || '/assets/tournament_bgmi_showdown_4k.jpg'}
+                      src={item.cardImage}
                       alt={item.title}
                       className="size-full object-cover"
                     />
-                    <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                    <div className="absolute top-2 left-2">
                       <span className="px-2 py-0.5 rounded bg-black/80 text-white text-[9px] font-bold uppercase border border-white/20">
                         {item.game}
                       </span>
                     </div>
                     <div className="absolute top-2 right-2">
                       <span className="px-2 py-0.5 rounded bg-amber-500 text-black text-[9px] font-black uppercase shadow">
-                        UPCOMING
+                        {item.status || 'OFFICIAL'}
                       </span>
                     </div>
                   </div>
@@ -226,20 +309,17 @@ export default function SuperAdminAiFetchSection({ showToast }) {
                     <h4 className="text-[13px] font-bold text-[#1F2937] leading-snug line-clamp-2">
                       {item.title}
                     </h4>
-
                     <div className="text-[10px] text-[#6B7280] space-y-0.5 bg-[#F3F4F6] p-2.5 rounded-[6px]">
-                      <p><strong>Format:</strong> {item.format || 'Squad Battle Royale'}</p>
-                      <p><strong>Region:</strong> {item.region}</p>
                       <p><strong>Source:</strong> {item.sourceName}</p>
-                      <p><strong>Window:</strong> {item.dateWindow || 'Dec 14, 2026 – Dec 30, 2027'}</p>
-                      <p><strong>Published:</strong> {new Date(item.publishedAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      <p><strong>Region:</strong> {item.region}</p>
+                      <p><strong>Window:</strong> {item.dateWindow || 'Live & Upcoming • India'}</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 px-4 py-3 border-t border-[#F3F4F6]">
+                <div className="flex items-center gap-1.5 px-4 py-3 border-t border-[#F3F4F6] flex-wrap">
                   <button
-                    onClick={() => publishSingleTournament(item)}
+                    onClick={() => publishSingleTournament(item, selectedSlot)}
                     disabled={isPublished}
                     className={`flex-1 py-1.5 px-2.5 rounded-[6px] text-[11px] font-bold transition-colors cursor-pointer ${
                       isPublished
@@ -247,7 +327,7 @@ export default function SuperAdminAiFetchSection({ showToast }) {
                         : 'bg-[#1F2937] hover:bg-black text-white'
                     }`}
                   >
-                    {isPublished ? '✓ Uploaded to Live' : 'Upload to Live'}
+                    {isPublished ? `✓ Uploaded (Slot #${selectedSlot})` : `Upload to Slot #${selectedSlot}`}
                   </button>
                   <a
                     href={item.sourceUrl}
