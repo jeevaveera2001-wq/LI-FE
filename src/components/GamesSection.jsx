@@ -1,7 +1,7 @@
 import React from 'react';
 import { DEFAULT_GAMES_CATALOG, getManagedGamesList } from '../utils/gamesCatalog';
 
-export default function GamesSection() {
+export default function GamesSection({ onNavigate }) {
   const scrollContainerRef = React.useRef(null);
   const [games, setGames] = React.useState(() => {
     return getManagedGamesList().filter((g) => g && g.approved !== false);
@@ -78,9 +78,24 @@ export default function GamesSection() {
               role="region"
               tabIndex="0"
             >
-              {games.map((game) => (
+              {games.map((game) => {
+                const nameLower = (game.name || '').toLowerCase();
+                const targetCategory = nameLower.includes('bgmi')
+                  ? 'BGMI'
+                  : nameLower.includes('pubg')
+                  ? 'PUBG'
+                  : nameLower.includes('free fire')
+                  ? 'FREEFIRE'
+                  : nameLower.includes('chess')
+                  ? 'CHESS'
+                  : 'OTHER';
+                return (
                 <div
                   key={game.name}
+                  onClick={() => {
+                    localStorage.setItem('lt_initial_tourney_filter', targetCategory);
+                    onNavigate?.('tournaments');
+                  }}
                   className="group relative flex w-[249px] h-[249px] flex-none flex-col items-center justify-between rounded-2xl bg-white p-5 shadow-md hover:shadow-2xl hover:shadow-black/20 hover:-translate-y-2 hover:scale-[1.025] hover:border-gold-primary hover:ring-2 hover:ring-gold-primary/40 relative z-0 hover:z-20 transition-all duration-300 ease-out transform-gpu will-change-transform select-none lg:rounded-3xl cursor-pointer"
                 >
                   {/* Top Category Badge */}
@@ -117,7 +132,8 @@ export default function GamesSection() {
                     </span>
                   </div>
                 </div>
-              ))}
+                );
+              })}
 
               {/* More Tournaments Planned Card */}
               <div className="group relative flex w-[249px] h-[249px] flex-none flex-col justify-between rounded-2xl bg-white p-5 shadow-md hover:shadow-2xl hover:shadow-black/20 hover:-translate-y-2 hover:scale-[1.025] hover:border-gold-primary/80 hover:ring-2 hover:ring-gold-primary/30 relative z-0 hover:z-20 transition-all duration-300 ease-out transform-gpu will-change-transform select-none lg:rounded-3xl border border-dashed border-gray-200 text-center cursor-pointer">

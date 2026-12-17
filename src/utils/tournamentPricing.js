@@ -1,8 +1,7 @@
 /**
- * Daily dynamic tournament creation pricing utility.
- * - Resets every day at 12:00 AM IST (Asia/Kolkata).
- * - 1st tournament of the day: ₹1
- * - 2nd and subsequent tournaments of the day: ₹10 each
+ * Fixed tournament & scrim creation pricing utility.
+ * - Every tournament creation: ₹10 flat
+ * - Every scrim creation: ₹50 flat
  */
 
 export function getIstDateKey(dateInput = new Date()) {
@@ -40,12 +39,12 @@ export function getDailyTournamentFee(userEmail = '', hostedList = null) {
     return itemEmail === cleanEmail;
   }).length;
 
-  const isFirstToday = createdTodayCount === 0;
   return {
-    fee: isFirstToday ? 1 : 10,
+    fee: 10,
+    scrimFee: 50,
     createdTodayCount,
-    isFirstToday,
+    isFirstToday: false,
     todayKey,
-    resetTime: '12:00 AM IST'
+    resetTime: 'Fixed Pricing'
   };
 }

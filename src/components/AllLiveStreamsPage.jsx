@@ -118,7 +118,7 @@ export default function AllLiveStreamsPage({ onNavigate }) {
           {loading ? (
             <div className="py-12 text-center text-xs text-gray-500">Loading live streams...</div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
               {socialLives.map((item) => (
                 <div key={item.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between">
                   <div>

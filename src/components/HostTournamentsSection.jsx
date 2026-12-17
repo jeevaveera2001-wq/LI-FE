@@ -303,7 +303,7 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
           </div>
 
           {/* 4-SLOT SEQUENTIAL VIDEO HOSTING GRID (Slots 1, 2, 3, 4 with zero viewers count & YouTube video unavailable standby) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-2 pb-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 pt-1 pb-4">
             {renderCardSlot(cardSlots[0], 1)}
             {renderCardSlot(cardSlots[1], 2)}
             {renderCardSlot(cardSlots[2], 3)}
@@ -320,7 +320,7 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
                 Ready to Host Your Own Tournament on LiveTournaments?
               </h3>
               <p className="text-xs md:text-sm text-gray-300">
-                Choose your hosting package: Weekly (₹249), Pro 15-Day (₹549), or Monthly (₹999). Host everyday with your 1st tournament of the day at ₹1 (₹10 from 2nd onwards, resets 12:00 AM) and your live stream showcased across all 4 channels!
+                Choose your hosting package: Weekly (₹249), Pro 15-Day (₹549), or Monthly (₹999). Host tournaments at a flat ₹10 fee (Scrims ₹50) and get your live stream showcased across all 4 channels!
               </p>
             </div>
 

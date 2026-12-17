@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import DashboardPage from './DashboardPage';
-import SuperAdminAiFetchSection from './SuperAdminAiFetchSection';
+import SuperAdminEsportsNews from './SuperAdminEsportsNews';
 import SuperAdminSocialSearcher from './SuperAdminSocialSearcher';
 import SuperAdminInstagramStudio from './SuperAdminInstagramStudio';
 import SuperAdminStaffManagement from './SuperAdminStaffManagement';
@@ -2682,22 +2682,22 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             )}
           </button>
 
-          {/* 3b. AI Fetch (Official India Live & Upcoming) */}
+          {/* 3b. Esports News */}
           <button
             onClick={() => { setActiveTab('ai-fetch'); setSidebarOpen(false); }}
             className={`nagulan-sidebar-btn ${activeTab === 'ai-fetch' ? 'active' : ''}`}
           >
-            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">travel_explore</span>
-            <span className="flex-1 text-left">AI Fetch (India Live)</span>
+            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">newspaper</span>
+            <span className="flex-1 text-left">Esports News</span>
           </button>
 
-          {/* 3c. Social Media Searcher (YouTube & Instagram) */}
+          {/* 3c. Broadcast Live AI (YouTube, Instagram & Facebook) */}
           <button
             onClick={() => { setActiveTab('social-research'); setSidebarOpen(false); }}
             className={`nagulan-sidebar-btn ${activeTab === 'social-research' ? 'active' : ''}`}
           >
-            <span className="material-symbols-outlined text-[16px] text-red-500">manage_search</span>
-            <span className="flex-1 text-left">Social Searcher</span>
+            <span className="material-symbols-outlined text-[16px] text-red-500">live_tv</span>
+            <span className="flex-1 text-left">Broadcast Live AI</span>
           </button>
 
           {/* 3d. Instagram Studio */}
@@ -2827,13 +2827,15 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         <header className="bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden p-1.5 rounded-[6px] text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer"
-              title="Toggle Menu"
+              className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#1F2937] text-xs font-bold cursor-pointer"
+              title="Open Dashboard Sections"
             >
-              <span className="material-symbols-outlined text-[20px]">menu</span>
+              <span className="material-symbols-outlined text-[18px]">more_vert</span>
+              <span>Sections</span>
             </button>
-            <div className="flex flex-col">
+            <div className="hidden md:flex flex-col">
               <h1 className="text-[16px] md:text-[18px] font-bold text-[#1F2937] tracking-tight flex items-center gap-1.5 leading-[24px]">
                 <span>Welcome,</span>
                 <span className="text-[#C5A059] font-bold">Administrator</span>
@@ -2962,16 +2964,16 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
           onClick={() => setActiveTab('ai-fetch')}
           className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'ai-fetch' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
         >
-          <span className="material-symbols-outlined text-[14px] text-[#C5A059]">travel_explore</span>
-          <span>AI Fetch</span>
+          <span className="material-symbols-outlined text-[14px] text-[#C5A059]">newspaper</span>
+          <span>Esports News</span>
         </button>
 
         <button
           onClick={() => setActiveTab('social-research')}
           className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'social-research' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
         >
-          <span className="material-symbols-outlined text-[14px] text-red-500">manage_search</span>
-          <span>Social Searcher</span>
+          <span className="material-symbols-outlined text-[14px] text-red-500">live_tv</span>
+          <span>Broadcast Live AI</span>
         </button>
 
         <button
@@ -3545,8 +3547,8 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
               </div>
               <div className="bg-white rounded-[16px] p-4 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-[#6B7280]">MONTHLY SUB HOSTINGS</span>
-                <p className="text-[20px] font-bold text-[#1F2937] mt-1 nagulan-mono">{hostingRequests.filter(h => h.tier === 'championship' || h.tier === 'pro').length} Pro Hosts</p>
-                <p className="text-[10px] text-[#10B981] font-semibold mt-0.5">Verified Organizers</p>
+                <p className="text-[20px] font-bold text-[#1F2937] mt-1 nagulan-mono">{hostingRequests.filter(h => h.tier === 'championship' || h.tier === 'pro').length} / 80 Slots</p>
+                <p className="text-[10px] text-[#10B981] font-semibold mt-0.5">80 Monthly Sub-Hosting Slots</p>
               </div>
               <div className="bg-white rounded-[16px] p-4 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-[#6B7280]">DAILY SCRIMS</span>
@@ -5983,7 +5985,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             VIEW 3: RESULT VERIFIER (OFFICIAL POST-MATCH CERTIFICATION)
             ======================================================== */}
         {activeTab === 'ai-fetch' && (
-          <SuperAdminAiFetchSection showToast={showToast} />
+          <SuperAdminEsportsNews showToast={showToast} />
         )}
 
         {activeTab === 'social-research' && (

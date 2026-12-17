@@ -72,7 +72,7 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
       currency: 'INR',
       name: 'LiveTournaments.in',
       description: 'Championship Trophy VIP Pre-Registration Slot',
-      image: '/assets/Champions_AG_AL.png',
+      image: '/assets/championship_trophy_banner.jpg',
       handler: function (response) {
         completeRegistration(response?.razorpay_payment_id || ('RZP_TEST_' + Date.now()));
       },
@@ -184,7 +184,7 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
               className="w-full overflow-hidden rounded-2xl md:rounded-3xl xl:rounded-4xl shadow-2xl hover:shadow-black/35 border border-white/10 hover:border-gold-primary/60 bg-dark-default relative group transition-all duration-500 ease-out transform-gpu hover:-translate-y-1.5 cursor-pointer"
             >
               <img
-                src="/assets/Champions_AG_AL.png"
+                src="/assets/championship_trophy_banner.jpg"
                 alt="LT.IN Championship Trophy - Coming Soon"
                 className="w-full h-auto object-cover block transition-transform duration-700 ease-out group-hover:scale-103 group-hover:brightness-105"
               />
@@ -209,26 +209,26 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
               </button>
 
               {/* Dynamic Live Estimation Ribbon */}
-              <div className="absolute top-4 right-4 md:top-8 md:right-8 bg-black/85 backdrop-blur-md border border-gold-primary/50 rounded-2xl p-4 md:p-6 text-right max-w-sm shadow-2xl">
-                <div className="flex items-center justify-end gap-1.5 mb-1">
-                  <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-gold-primary">
+              <div className="absolute top-3 right-3 md:top-6 md:right-6 bg-black/90 backdrop-blur-md border-2 border-gold-primary/70 rounded-2xl p-4 sm:p-5 md:p-8 text-right max-w-md shadow-[0_12px_40px_rgba(245,158,11,0.35)]">
+                <div className="flex items-center justify-end gap-1.5 mb-1.5">
+                  <span className="text-[11px] sm:text-xs md:text-sm font-extrabold uppercase tracking-widest text-gold-primary">
                     Prize Pool Estimation
                   </span>
                 </div>
-                <div className="flex items-baseline justify-end gap-1.5">
-                  <span className="text-xl md:text-3xl font-black text-white font-mono drop-shadow-md">
+                <div className="flex items-baseline justify-end gap-1.5 my-1">
+                  <span className="text-2xl sm:text-4xl md:text-6xl font-black text-white font-mono tracking-tight drop-shadow-[0_4px_14px_rgba(245,158,11,0.5)]">
                     ₹ ??,{displayTrailingDigits}+
                   </span>
                 </div>
-                <div className="flex items-center justify-end gap-2 mt-1">
-                  <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase bg-gold-primary/20 text-gold-primary border border-gold-primary/30">
+                <div className="flex items-center justify-end gap-2 mt-2">
+                  <span className="px-2.5 py-1 rounded-md text-[10px] md:text-xs font-mono font-bold uppercase bg-gold-primary/20 text-gold-primary border border-gold-primary/40">
                     ● Live Counting Pool
                   </span>
                 </div>
-                <p className="text-[11px] text-white/80 mt-1.5 leading-snug">
+                <p className="text-xs md:text-sm text-white/85 mt-2 leading-snug font-medium">
                   32 Verified Clans &bull; LAN Stage &bull; Live Broadcast
                 </p>
-                <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-end gap-1.5 text-xs font-bold text-gold-primary">
+                <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-end gap-1.5 text-xs md:text-sm font-extrabold text-gold-primary">
                   <span>Pre-Register: ₹199</span>
                   <span>&rarr;</span>
                 </div>

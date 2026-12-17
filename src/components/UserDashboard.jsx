@@ -1609,13 +1609,15 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
         <header className="bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden p-1.5 rounded-[6px] text-[#4B5563] hover:bg-[#F3F4F6] cursor-pointer"
-              title="Toggle Menu"
+              className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#1F2937] text-xs font-bold cursor-pointer"
+              title="Open Dashboard Sections"
             >
-              <span className="material-symbols-outlined text-[20px]">menu</span>
+              <span className="material-symbols-outlined text-[18px]">more_vert</span>
+              <span className="truncate max-w-[120px]">{displayName}</span>
             </button>
-            <div className="flex flex-col">
+            <div className="hidden md:flex flex-col">
               <h1 className="text-[16px] md:text-[18px] font-bold text-[#1F2937] tracking-tight flex items-center gap-1.5 leading-[24px]">
                 <span>Welcome,</span>
                 <span className="text-[#C5A059] font-bold">{displayName}</span>
@@ -2410,7 +2412,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                   <span className="text-4xl block">🏛️</span>
                   <h3 className="text-base font-bold text-[#1F2937]">No Active Tournament Rooms</h3>
                   <p className="text-xs text-[#6B7280] max-w-sm mx-auto">
-                    You haven't conducted any tournament rooms yet. Launch your first tournament of the day for just ₹1 (₹10 from 2nd onwards, resets 12:00 AM)!
+                    You haven't conducted any tournament rooms yet. Launch your tournament room for a flat ₹10 fee (Scrims ₹50)!
                   </p>
                   <button
                     onClick={() => setIsConductingTournament(true)}

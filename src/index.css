@@ -250,3 +250,14 @@ img {
   animation: lt-radar 2.2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
 }
 
+@media (max-width: 767px) {
+  .block-default-vertical-spacing {
+    padding-top: 1.5rem !important;
+    padding-bottom: 1.5rem !important;
+  }
+  .block-default-horizontal-spacing {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+}
+

@@ -193,7 +193,7 @@ export default function App() {
   });
 
   // Global Loaders & Live Update Detection State
-  const APP_VERSION = '2026.12.17.4';
+  const APP_VERSION = '2026.12.17.5';
   const [updateAvailableInfo, setUpdateAvailableInfo] = useState(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -517,7 +517,7 @@ export default function App() {
                 <>
                   <HeroSection onNavigate={navigateTo} />
                   <NewsletterSection />
-                  <GamesSection />
+                  <GamesSection onNavigate={navigateTo} />
                   <FeaturedTournamentsSection onNavigate={navigateTo} currentUser={currentUser} />
                   <ChampionshipTrophySection onNavigate={navigateTo} />
                   <HostTournamentsSection onNavigate={navigateTo} currentUser={currentUser} />

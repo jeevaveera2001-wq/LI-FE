@@ -96,53 +96,18 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
   const [liveTournaments, setLiveTournaments] = useState(() => loadLiveTournaments());
 
   useEffect(() => {
-    const apiBase =
-      import.meta.env.VITE_API_URL ||
-      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? '/api'
-        : 'https://li-be.onrender.com/api');
-
-    fetch(`${apiBase}/ai-fetch/tournaments?game=ALL`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.tournaments) && data.tournaments.length > 0) {
-          const fetched = data.tournaments
-            .filter((item) => item && item.cardImage && item.cardImage.startsWith('http'))
-            .map((item) => {
-              const g = (item.game || '').toUpperCase();
-              const cat = g.includes('PUBG') ? 'PUBG' : g.includes('FREE') ? 'FREEFIRE' : g.includes('VALORANT') ? 'OTHER' : 'BGMI';
-              return {
-                id: item.id,
-                title: item.title,
-                game: item.game || 'BGMI',
-                category: cat,
-                badge: '🔥 OFFICIAL INDIA EVENT',
-                badgeColor: 'bg-amber-500 text-black font-extrabold',
-                schedule: item.dateWindow || 'Live & Upcoming • India',
-                prizePool: item.prizePool || 'Official Prize Pool',
-                squadType: item.format || 'Squad',
-                format: item.format || 'Squad Battle Royale',
-                map: 'Official Circuit',
-                entryFee: 'OFFICIAL ENTRY',
-                slots: 'Open Registration',
-                image: item.cardImage,
-                organizer: item.sourceName || 'Official Esports',
-                channelLink: item.sourceUrl || '',
-                sourceUrl: item.sourceUrl || '',
-                youtubeUrl: item.youtubeUrl || '',
-                instagramUrl: item.instagramUrl || '',
-                isOfficialFetched: true,
-                type: 'TOURNAMENT',
-                isLive: true
-              };
-            });
-          setLiveTournaments((prev) => {
-            const seen = new Set(prev.map((x) => x.id));
-            return [...prev, ...fetched.filter((x) => !seen.has(x.id))];
-          });
-        }
-      })
-      .catch(() => {});
+    const syncApproved = () => {
+      setLiveTournaments(loadLiveTournaments());
+    };
+    syncApproved();
+    window.addEventListener('storage', syncApproved);
+    window.addEventListener('lt_hosting_approved', syncApproved);
+    window.addEventListener('lt_scrim_approved', syncApproved);
+    return () => {
+      window.removeEventListener('storage', syncApproved);
+      window.removeEventListener('lt_hosting_approved', syncApproved);
+      window.removeEventListener('lt_scrim_approved', syncApproved);
+    };
   }, []);
 
   const handleFilterChange = (filter) => {
@@ -588,13 +553,13 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
           {isFiltering ? (
             <SkeletonLoader variant="tournament-card" count={4} />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 pt-2 pb-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 pt-1 pb-4">
             {displayedTournaments.length === 0 ? (
               <div className="col-span-full py-12 px-6 rounded-3xl bg-white border border-gray-200/80 shadow-xs text-center max-w-lg mx-auto space-y-3">
                 <span className="text-4xl block">🏆</span>
                 <h4 className="text-base font-bold text-gray-900">No Live Tournaments Currently Active</h4>
                 <p className="text-xs text-gray-500 max-w-sm mx-auto">
-                  All placeholder entries have been purged. Only live tournaments hosted by registered organizers appear here. Launch your 1st tournament of the day for ₹1 (₹10 from 2nd onwards, resets 12:00 AM)!
+                  All placeholder entries have been purged. Only admin-approved live tournaments appear here. Launch your tournament for a flat ₹10 fee!
                 </p>
                 <button
                   onClick={() => {

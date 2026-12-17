@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { OFFICIAL_BLOGS_DATA } from '../data/blogsData';
 
 export default function BlogsPage({ onNavigate, currentUser }) {
@@ -10,8 +10,39 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       return [];
     }
   });
+  const [dailyNewsBlogs, setDailyNewsBlogs] = useState([]);
 
-  const allBlogs = useMemo(() => [...customBlogs, ...OFFICIAL_BLOGS_DATA], [customBlogs]);
+  useEffect(() => {
+    const apiBase =
+      import.meta.env.VITE_API_URL ||
+      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? '/api'
+        : 'https://li-be.onrender.com/api');
+    fetch(`${apiBase}/ai-fetch/esports-news`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.blogs)) {
+          const mapped = data.blogs.map((b) => ({
+            id: b.id,
+            title: b.title,
+            game: 'Esports News',
+            year: String(new Date().getFullYear()),
+            category: 'Official Esports News',
+            image: b.coverImage,
+            extraImages: b.extraImages || [],
+            summary: b.excerpt,
+            content: b.content,
+            backlinks: b.sourceUrl ? [{ label: b.sourceName || 'Official Source', url: b.sourceUrl }] : [],
+            date: b.date,
+            author: b.author || 'Esports News AI'
+          }));
+          setDailyNewsBlogs(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const allBlogs = useMemo(() => [...dailyNewsBlogs, ...customBlogs, ...OFFICIAL_BLOGS_DATA], [dailyNewsBlogs, customBlogs]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState('ALL');
