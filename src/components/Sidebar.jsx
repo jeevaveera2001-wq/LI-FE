@@ -91,6 +91,23 @@ export default function Sidebar({ onNavigate, currentPage = 'home', currentUser 
                 </div>
               </div>
 
+              {/* Host a Tournament */}
+              <div>
+                <div className="relative">
+                  <a
+                    href="/host-tournament"
+                    onClick={handleNav('host-tournament')}
+                    className="cursor-pointer"
+                    title="Host a Tournament"
+                  >
+                    <div className={`lg:hover:bg-white-dirty group grid h-full items-start justify-center justify-items-center gap-1 text-center sm:px-0 sm:py-1.5 lg:flex-col lg:items-center lg:justify-center lg:p-3 transition-colors ${currentPage === 'host-tournament' ? 'lg:bg-white-dirty' : ''}`}>
+                      <span className={`material-symbols-outlined text-dark-default group-hover:text-gold-primary text-[24px] lg:text-[26px] transition-colors ${currentPage === 'host-tournament' ? 'text-gold-primary' : ''}`}>add_circle</span>
+                      <span className={`text-dark-default primary-regular-s10-lh130 lg:primary-bold-s10-lh130 capitalize ${currentPage === 'host-tournament' ? 'font-bold text-gold-primary' : ''}`}>Host</span>
+                    </div>
+                  </a>
+                </div>
+              </div>
+
               {/* Media - Shows Host Your Tournaments Section */}
               <div>
                 <div className="relative">
@@ -207,6 +224,15 @@ export default function Sidebar({ onNavigate, currentPage = 'home', currentUser 
           >
             <span className="material-symbols-outlined text-[22px]">tv</span>
             <span className="text-[10px] uppercase font-bold tracking-tight">Programs</span>
+          </button>
+
+          {/* Host Tournament */}
+          <button
+            onClick={handleNav('host-tournament')}
+            className={`flex flex-col items-center gap-0.5 px-2 py-1 text-gray-600 hover:text-gold-primary transition-colors ${currentPage === 'host-tournament' ? 'text-gold-primary font-bold' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[22px]">add_circle</span>
+            <span className="text-[10px] uppercase font-bold tracking-tight">Host</span>
           </button>
 
           {/* Media - Host Tournaments */}

@@ -114,9 +114,8 @@ export default function BlogsPage({ onNavigate, currentUser }) {
 
   const allBlogs = useMemo(() => {
     const merged = [...dailyNewsBlogs, ...customBlogs];
-    const finalMerged = merged.length >= 4 ? merged : [...merged, ...OFFICIAL_BLOGS_DATA];
     const seenImages = new Set();
-    return finalMerged.filter((b) => {
+    return merged.filter((b) => {
       if (!b || !b.image) return false;
       const imgKey = String(b.image).split('?')[0].toLowerCase().trim();
       if (!imgKey || seenImages.has(imgKey)) return false;

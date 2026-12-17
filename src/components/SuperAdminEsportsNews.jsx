@@ -94,11 +94,11 @@ export default function SuperAdminEsportsNews({ showToast }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#F3F4F6]">
         <div>
           <h3 className="text-[15px] font-bold text-[#1F2937] tracking-tight flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#C5A059] text-[20px]">newspaper</span>
-            Esports News &amp; Daily Blog Generator
+            <span className="material-symbols-outlined text-[#C5A059] text-[20px]">travel_explore</span>
+            Web Researcher &amp; Daily Blog Generator (Google &amp; Microsoft Bing)
           </h3>
           <p className="text-[11px] text-[#6B7280] mt-0.5">
-            Fetches official esports news from verified websites and creates 5+ daily blogs with verified Cover Image, Heading, and Message Body (+ daily email reminder).
+            Searches web engines (Google &amp; Microsoft Bing) and official esports sites to create 5+ daily blogs with verified Cover Image, Heading, and Message Body (+ daily email reminder).
           </p>
         </div>
         <div className="flex items-center gap-2">
