@@ -276,8 +276,15 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
               </p>
             </div>
 
-            {/* Launch Tournament Primary Button */}
-            <div className="shrink-0">
+            {/* Launch Tournament & More Lives Buttons */}
+            <div className="shrink-0 flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={() => onNavigate && onNavigate('live-streams')}
+                className="px-5 py-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs uppercase tracking-wider transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"
+              >
+                <span className="size-2 rounded-full bg-white animate-ping"></span>
+                <span>More Lives &rarr;</span>
+              </button>
               <button
                 onClick={handleHostRedirect}
                 className="px-6 py-3.5 rounded-xl bg-black text-white hover:bg-gold-primary hover:text-black font-extrabold text-xs uppercase tracking-wider transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"

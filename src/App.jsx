@@ -19,6 +19,8 @@ import TournamentRegistrationPage from './components/TournamentRegistrationPage'
 import PreviousFinishedMatchesSection from './components/PreviousFinishedMatchesSection';
 import PartnershipPage from './components/PartnershipPage';
 import BlogsPage from './components/BlogsPage';
+import TournamentDetailPage from './components/TournamentDetailPage';
+import AllLiveStreamsPage from './components/AllLiveStreamsPage';
 import ChampionshipRegistrationPage from './components/ChampionshipRegistrationPage';
 import ContactUsSection from './components/ContactUsSection';
 import FloatingCommunityChat from './components/FloatingCommunityChat';
@@ -183,13 +185,15 @@ export default function App() {
       if (path.includes('tournaments') || hash.includes('tournaments')) return 'tournaments';
       if (path.includes('partners') || hash.includes('partners')) return 'partners';
       if (path.includes('blogs') || hash.includes('blogs')) return 'blogs';
+      if (path.includes('tournament-detail') || hash.includes('tournament-detail')) return 'tournament-detail';
+      if (path.includes('live-streams') || hash.includes('live-streams')) return 'live-streams';
       if (path.includes('championship-register') || hash.includes('championship-register')) return 'championship-register';
     }
     return 'home';
   });
 
   // Global Loaders & Live Update Detection State
-  const APP_VERSION = '2026.12.14.2';
+  const APP_VERSION = '2026.12.17.1';
   const [updateAvailableInfo, setUpdateAvailableInfo] = useState(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -220,7 +224,7 @@ export default function App() {
     if (page === 'user-dashboard' && param) {
       setSelectedRegistrationTourney(param);
     }
-    if (page === 'tournament-register' && param && typeof param === 'object') {
+    if ((page === 'tournament-register' || page === 'tournament-detail') && param && typeof param === 'object') {
       setSelectedRegistrationTourney(param);
       try {
         localStorage.setItem('lt_active_reg_tourney', JSON.stringify(param));
@@ -237,6 +241,8 @@ export default function App() {
       else if (page === 'tournament-register') targetUrl = '/tournament-register';
       else if (page === 'partners') targetUrl = '/partners';
       else if (page === 'blogs') targetUrl = '/blogs';
+      else if (page === 'tournament-detail') targetUrl = '/tournament-detail';
+      else if (page === 'live-streams') targetUrl = '/live-streams';
       else if (page === 'championship-register') targetUrl = '/championship-register';
       else if (page !== 'home') targetUrl = `/${page}`;
 
@@ -473,6 +479,16 @@ export default function App() {
               ) : currentPage === 'blogs' ? (
                 <BlogsPage
                   currentUser={currentUser}
+                  onNavigate={navigateTo}
+                />
+              ) : currentPage === 'tournament-detail' ? (
+                <TournamentDetailPage
+                  tourney={selectedRegistrationTourney}
+                  currentUser={currentUser}
+                  onNavigate={navigateTo}
+                />
+              ) : currentPage === 'live-streams' ? (
+                <AllLiveStreamsPage
                   onNavigate={navigateTo}
                 />
               ) : currentPage === 'contact' ? (

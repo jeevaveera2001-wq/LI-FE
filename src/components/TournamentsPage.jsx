@@ -23,31 +23,36 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data?.success && Array.isArray(data.tournaments) && data.tournaments.length > 0) {
-            const fetched = data.tournaments.map((item) => {
-              const g = (item.game || '').toUpperCase();
-              const cat = g.includes('PUBG') ? 'PUBG' : g.includes('FREE') ? 'FREEFIRE' : g.includes('VALORANT') ? 'OTHER' : 'BGMI';
-              return {
-                id: item.id,
-                title: item.title,
-                game: item.game || 'BGMI',
-                category: cat,
-                badge: '🔥 OFFICIAL INDIA 2027',
-                badgeColor: 'bg-amber-500 text-black font-extrabold',
-                schedule: item.dateWindow || 'Dec 14, 2026 – Dec 30, 2027',
-                prizePool: item.prizePool || 'Official Prize Pool',
-                squadType: item.format || 'Squad',
-                format: item.format || 'Squad Battle Royale',
-                map: 'Official Circuit',
-                entryFee: 'OFFICIAL ENTRY',
-                slots: 'Open Registration',
-                image: item.cardImage || '/assets/tournament_bgmi_showdown_4k.jpg',
-                organizer: item.sourceName || 'Official Esports',
-                channelLink: item.sourceUrl || '',
-                sourceUrl: item.sourceUrl || '',
-                type: 'TOURNAMENT',
-                isLive: true
-              };
-            });
+            const fetched = data.tournaments
+              .filter((item) => item && item.cardImage && item.cardImage.startsWith('http'))
+              .map((item) => {
+                const g = (item.game || '').toUpperCase();
+                const cat = g.includes('PUBG') ? 'PUBG' : g.includes('FREE') ? 'FREEFIRE' : g.includes('VALORANT') ? 'OTHER' : 'BGMI';
+                return {
+                  id: item.id,
+                  title: item.title,
+                  game: item.game || 'BGMI',
+                  category: cat,
+                  badge: '🔥 OFFICIAL INDIA EVENT',
+                  badgeColor: 'bg-amber-500 text-black font-extrabold',
+                  schedule: item.dateWindow || 'Live & Upcoming • India',
+                  prizePool: item.prizePool || 'Official Prize Pool',
+                  squadType: item.format || 'Squad',
+                  format: item.format || 'Squad Battle Royale',
+                  map: 'Official Circuit',
+                  entryFee: 'OFFICIAL ENTRY',
+                  slots: 'Open Registration',
+                  image: item.cardImage,
+                  organizer: item.sourceName || 'Official Esports',
+                  channelLink: item.sourceUrl || '',
+                  sourceUrl: item.sourceUrl || '',
+                  youtubeUrl: item.youtubeUrl || '',
+                  instagramUrl: item.instagramUrl || '',
+                  isOfficialFetched: true,
+                  type: 'TOURNAMENT',
+                  isLive: true
+                };
+              });
             setLiveTournaments((prev) => {
               const seen = new Set(prev.map((x) => x.id));
               return [...prev, ...fetched.filter((x) => !seen.has(x.id))];
@@ -528,7 +533,7 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
               return (
                 <div
                   key={tourney.id}
-                  onClick={() => setSpotlightTourney(tourney)}
+                  onClick={() => onNavigate && onNavigate('tournament-detail', tourney)}
                   className={`group relative flex flex-col rounded-2xl bg-white shadow-md hover:shadow-2xl hover:shadow-black/25 transition-all duration-300 ease-out border overflow-hidden cursor-pointer transform-gpu will-change-transform hover:-translate-y-2 hover:scale-[1.025] relative z-0 hover:z-30 hover:border-gold-primary hover:ring-2 hover:ring-gold-primary/50 ${
                     isRegistered ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-black/10'
                   }`}
@@ -629,6 +634,17 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
                           <span>Slot Active ✓</span>
                           <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                         </button>
+                      ) : tourney.isOfficialFetched && tourney.sourceUrl ? (
+                        <a
+                          href={tourney.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="px-3.5 py-1.5 rounded-lg bg-black text-white group-hover:bg-gold-primary group-hover:text-black text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-xs cursor-pointer flex items-center gap-1 group-hover:shadow-md"
+                        >
+                          <span>Official Site</span>
+                          <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                        </a>
                       ) : (
                         <button
                           onClick={(e) => {
