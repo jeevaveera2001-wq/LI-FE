@@ -26,13 +26,16 @@ export default function EsportsNewsSection({ onNavigate }) {
           )
         );
         const items = [];
+        const seenImages = new Set();
         resps.forEach(({ d, sourceName }) => {
           if (d?.status === 'ok' && Array.isArray(d.items)) {
             d.items.forEach((it, idx) => {
               const imgMatch = (it.content || it.description || '').match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
               const cover = (it.thumbnail && it.thumbnail.startsWith('http') ? it.thumbnail : '') || (it.enclosure?.link && it.enclosure.link.startsWith('http') ? it.enclosure.link : '') || (imgMatch ? imgMatch[1] : '');
+              const imgKey = cover.split('?')[0].toLowerCase();
               const body = String(it.description || it.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-              if (cover && it.title && body.length >= 40) {
+              if (cover && !seenImages.has(imgKey) && it.title && body.length >= 40) {
+                seenImages.add(imgKey);
                 items.push({
                   id: `rss_${sourceName}_${idx}_${it.guid || it.link}`,
                   title: it.title,

@@ -42,7 +42,17 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       .catch(() => {});
   }, []);
 
-  const allBlogs = useMemo(() => [...dailyNewsBlogs, ...customBlogs, ...OFFICIAL_BLOGS_DATA], [dailyNewsBlogs, customBlogs]);
+  const allBlogs = useMemo(() => {
+    const merged = [...dailyNewsBlogs, ...customBlogs, ...OFFICIAL_BLOGS_DATA];
+    const seenImages = new Set();
+    return merged.filter((b) => {
+      if (!b || !b.image) return false;
+      const imgKey = String(b.image).split('?')[0].toLowerCase().trim();
+      if (!imgKey || seenImages.has(imgKey)) return false;
+      seenImages.add(imgKey);
+      return true;
+    });
+  }, [dailyNewsBlogs, customBlogs]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState('ALL');
