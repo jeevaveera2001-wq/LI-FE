@@ -2863,7 +2863,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
           <div className="flex items-center gap-3">
             {/* Black Action Button */}
             <button
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => (onNavigate ? onNavigate('host-tournament') : setShowCreateModal(true))}
               style={{ backgroundColor: '#1F2937', color: '#ffffff' }}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-full !bg-[#1F2937] hover:!bg-black !text-white text-[11px] font-bold tracking-wide shadow-sm transition-all cursor-pointer"
             >

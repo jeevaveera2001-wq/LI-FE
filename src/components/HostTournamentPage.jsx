@@ -46,12 +46,20 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
     setSlotsQuantity(String(Math.floor(num)));
   };
 
+  const isSuperAdmin = Boolean(
+    currentUser && (
+      ['superadmin', 'super_admin'].includes((currentUser.role || '').toLowerCase()) ||
+      (currentUser.email || '').toLowerCase().trim() === 'superadmin@lt.in' ||
+      currentUser.isSuperAdmin === true
+    )
+  );
+
   const numericSlotsPreview = Math.max(1, Number(slotsQuantity) || 25);
   const extraFiveBlocks = Math.ceil(Math.max(0, numericSlotsPreview - 25) / 5);
   const isScrimType = eventType === 'SCRIM';
-  const calculatedHostingFee = isScrimType
-    ? 50 + extraFiveBlocks * 25
-    : 10 + extraFiveBlocks * 10;
+  const calculatedHostingFee = isSuperAdmin
+    ? 0
+    : (isScrimType ? 50 + extraFiveBlocks * 25 : 10 + extraFiveBlocks * 10);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -59,7 +67,9 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
 
     const finalGame = selectedGame === 'Other' ? customGame.trim() : selectedGame;
     const numericSlots = Math.max(1, Number(slotsQuantity) || 25);
-    const hostingFee = (eventType === 'SCRIM' ? 50 : 10) + Math.ceil(Math.max(0, numericSlots - 25) / 5) * (eventType === 'SCRIM' ? 25 : 10);
+    const hostingFee = isSuperAdmin
+      ? 0
+      : ((eventType === 'SCRIM' ? 50 : 10) + Math.ceil(Math.max(0, numericSlots - 25) / 5) * (eventType === 'SCRIM' ? 25 : 10));
 
     if (!title.trim()) {
       setErrorMsg('Please enter a tournament title.');
@@ -129,7 +139,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
         setSubmitting(false);
       };
 
-      if (typeof window !== 'undefined' && window.Razorpay) {
+      if (!isSuperAdmin && hostingFee > 0 && typeof window !== 'undefined' && window.Razorpay) {
         try {
           const orderResp = await fetch(`${apiBase}/payments/create-order`, {
             method: 'POST',
@@ -463,7 +473,11 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                   disabled={submitting}
                   className="w-full py-3.5 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold text-sm tracking-wide shadow-md transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'Submitting to Admin Review...' : `Submit Tournament (₹${calculatedHostingFee} Fee • Admin Review)`}
+                  {submitting
+                    ? 'Submitting...'
+                    : isSuperAdmin
+                    ? 'Publish Tournament (₹0 Super Admin Free)'
+                    : `Submit Tournament (₹${calculatedHostingFee} Fee • Admin Review)`}
                 </button>
               </div>
             </form>
