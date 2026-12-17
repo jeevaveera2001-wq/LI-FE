@@ -282,7 +282,7 @@ export default function TournamentRegistrationPage({ tourney, onNavigate, curren
           {/* =========================================================
               LEFT COLUMN: Tournament Card Section (Bigger, High-Res Image, Details)
               ========================================================= */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-6 lg:order-2">
             
             <div className="bg-[#111217] rounded-3xl overflow-hidden border border-white/10 hover:border-gold-primary/50 shadow-2xl text-white group transition-all duration-300 ease-out hover:shadow-gold-primary/10">
               
@@ -374,7 +374,7 @@ export default function TournamentRegistrationPage({ tourney, onNavigate, curren
           {/* =========================================================
               RIGHT COLUMN: Roster & Details Registration Form
               ========================================================= */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 lg:order-1">
             
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-xl space-y-6">
               

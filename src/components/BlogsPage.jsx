@@ -10,7 +10,14 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       return [];
     }
   });
-  const [dailyNewsBlogs, setDailyNewsBlogs] = useState([]);
+  const [dailyNewsBlogs, setDailyNewsBlogs] = useState(() => {
+    try {
+      const archived = JSON.parse(localStorage.getItem('lt_archived_news_blogs') || '[]');
+      return Array.isArray(archived) ? archived : [];
+    } catch (e) {
+      return [];
+    }
+  });
 
   useEffect(() => {
     const apiBase =
@@ -36,7 +43,17 @@ export default function BlogsPage({ onNavigate, currentUser }) {
             date: b.date,
             author: b.author || 'Esports News AI'
           }));
-          setDailyNewsBlogs(mapped);
+          setDailyNewsBlogs((prev) => {
+            const seen = new Set();
+            const combined = [...mapped, ...prev].filter((item) => {
+              const key = (item.image || '').split('?')[0].toLowerCase();
+              if (!key || seen.has(key)) return false;
+              seen.add(key);
+              return true;
+            });
+            try { localStorage.setItem('lt_archived_news_blogs', JSON.stringify(combined.slice(0, 100))); } catch (e) {}
+            return combined;
+          });
         }
       })
       .catch(() => {});

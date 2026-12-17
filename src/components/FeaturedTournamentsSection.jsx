@@ -630,8 +630,8 @@ export default function FeaturedTournamentsSection({ onNavigate, currentUser }) 
                       <h3 className="primary-bold-s16-lh120 text-dark-default uppercase group-hover:text-gold-primary transition-colors duration-200 line-clamp-1">
                         {tourney.title}
                       </h3>
-                      {/* Match Timing & Free/Paid Status (Below Title) */}
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500 font-mono mt-1.5">
+                      {/* Match Timing & Free/Paid Status (Desktop Only — Mobile shows direct headline) */}
+                      <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500 font-mono mt-1.5">
                         <span className="flex items-center gap-1 font-semibold text-gray-700">
                           <span className="material-symbols-outlined text-[13px] text-gold-primary">schedule</span>
                           <span>{tourney.schedule}</span>
