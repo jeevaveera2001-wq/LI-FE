@@ -171,8 +171,8 @@ export default function App() {
           const raw = localStorage.getItem('lt_user');
           if (raw) {
             const u = JSON.parse(raw);
-            const isSuper = u && (u.role === 'superadmin' || u.role === 'SUPERADMIN' || u.email === 'superadmin@lt.in' || u.isSuperAdmin === true);
-            if (isSuper) return 'admin-dashboard';
+            const isStaffOrAdmin = u && (['superadmin', 'super_admin', 'admin', 'digital_marketing_manager', 'operations_manager'].includes((u.role || '').toLowerCase()) || u.email === 'superadmin@lt.in' || u.isSuperAdmin === true);
+            if (isStaffOrAdmin) return 'admin-dashboard';
           }
         } catch (e) {}
         return 'login';
@@ -206,13 +206,12 @@ export default function App() {
 
     // Security Gate: Protect admin dashboard from unauthorized navigation
     if (page === 'admin-dashboard') {
-      const isSuper = currentUser && (
-        currentUser.role === 'superadmin' || 
-        currentUser.role === 'SUPERADMIN' || 
-        currentUser.email === 'superadmin@lt.in' || 
+      const isStaffOrAdmin = currentUser && (
+        ['superadmin', 'super_admin', 'admin', 'digital_marketing_manager', 'operations_manager'].includes((currentUser.role || '').toLowerCase()) ||
+        currentUser.email === 'superadmin@lt.in' ||
         currentUser.isSuperAdmin === true
       );
-      if (!isSuper) {
+      if (!isStaffOrAdmin) {
         setCurrentPage('login');
         if (typeof window !== 'undefined') {
           window.history.pushState({ page: 'login' }, '', '/login');

@@ -347,11 +347,11 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
         } catch (e) {}
       }
 
-      const isSuper = user && (user.role === 'superadmin' || user.role === 'admin' || user.email === 'superadmin@lt.in' || user.email === 'admin@lt.in');
+      const isStaffOrAdmin = user && ['superadmin', 'admin', 'digital_marketing_manager', 'operations_manager'].includes((user.role || '').toLowerCase()) || (user && (user.email === 'superadmin@lt.in' || user.email === 'admin@lt.in'));
 
-      setSuccessMessage(isSuper ? 'Admin Authenticated! Redirecting to Admin Dashboard...' : 'Login successful! Redirecting to your Dashboard...');
+      setSuccessMessage(isStaffOrAdmin ? 'Staff / Admin Authenticated! Redirecting to Command Center...' : 'Login successful! Redirecting to your Dashboard...');
       setTimeout(() => {
-        if (isSuper) {
+        if (isStaffOrAdmin) {
           if (onNavigate) onNavigate('admin-dashboard');
           else if (onNavigateHome) onNavigateHome();
         } else {

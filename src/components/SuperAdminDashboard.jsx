@@ -3,6 +3,7 @@ import DashboardPage from './DashboardPage';
 import SuperAdminAiFetchSection from './SuperAdminAiFetchSection';
 import SuperAdminSocialSearcher from './SuperAdminSocialSearcher';
 import SuperAdminInstagramStudio from './SuperAdminInstagramStudio';
+import SuperAdminStaffManagement from './SuperAdminStaffManagement';
 import { DEFAULT_GAMES_CATALOG, GAMES_CATALOG_VERSION } from '../utils/gamesCatalog';
 import { sendSuperAdminVipInviteEmail, sendTournamentReminderEmail, sendTournamentResultsEmail, sendTournamentApprovalEmail } from '../utils/emailService';
 import { validateLiveStreamUrl, getYouTubeEmbedUrl } from '../utils/urlValidator';
@@ -1212,6 +1213,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
   };
 
   const handleDeleteUser = async (userId) => {
+    if (!isSuperAdmin) { showToast('⛔ Delete permission is restricted to Super Admin.'); return; }
     const targetUser = userDatabase.find(u => u.userId === userId || u.email === userId);
     const userDisplayName = targetUser?.name || targetUser?.ign || 'Competitor';
     const userEmail = targetUser?.email || '';
@@ -2023,6 +2025,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
     if (selectedInspectImage?.id === id) setSelectedInspectImage(null);
   };
   const handleDeleteHosting = (id) => {
+    if (!isSuperAdmin) { showToast('⛔ Delete permission is restricted to Super Admin.'); return; }
     const req = hostingRequests.find(r => r.id === id);
     if (!window.confirm(`Are you sure you want to PERMANENTLY DELETE "${req?.title || 'this tournament'}"? It will be removed from who conducted it, all feeds, match rooms, and database.`)) {
       return;
@@ -2232,6 +2235,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
     if (selectedInspectImage?.id === id) setSelectedInspectImage(null);
   };
   const handleDeleteScrim = (id) => {
+    if (!isSuperAdmin) { showToast('⛔ Delete permission is restricted to Super Admin.'); return; }
     const scrim = scrimsRequests.find(s => s.id === id);
     if (!window.confirm(`Are you sure you want to PERMANENTLY DELETE "${scrim?.title || 'this scrim'}"? It will be removed from who conducted it and all active feeds.`)) {
       return;
@@ -2275,6 +2279,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
   };
 
   const handleDeleteTournamentFromList = (id, title) => {
+    if (!isSuperAdmin) { showToast('⛔ Delete permission is restricted to Super Admin.'); return; }
     if (!window.confirm(`Are you sure you want to PERMANENTLY DELETE "${title}"? It will be removed from who conducted it and all active feeds.`)) return;
     setAllTournamentsList(prev => prev.filter(t => t.id !== id && t.title !== title));
     setHostingRequests(prev => prev.filter(r => r.id !== id && r.title !== title));
@@ -2412,6 +2417,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
   };
 
   const handleDeleteContactTicket = (id) => {
+    if (!isSuperAdmin) { showToast('⛔ Delete permission is restricted to Super Admin.'); return; }
     deleteCloudContactTicket(id);
     const updated = contactMessages.filter(m => m.id !== id);
     setContactMessages(updated);
@@ -2717,14 +2723,27 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             )}
           </button>
 
-          {/* 5. User Data */}
-          <button
-            onClick={() => { setActiveTab('user-data'); setSidebarOpen(false); }}
-            className={`nagulan-sidebar-btn ${activeTab === 'user-data' || activeTab === 'user-database' ? 'active' : ''}`}
-          >
-            <span className="material-symbols-outlined text-[16px]">groups</span>
-            <span className="flex-1 text-left">User Data</span>
-          </button>
+          {/* 5. User Data (Super Admin Only — Hidden from Admin & Staff) */}
+          {isSuperAdmin && (
+            <button
+              onClick={() => { setActiveTab('user-data'); setSidebarOpen(false); }}
+              className={`nagulan-sidebar-btn ${activeTab === 'user-data' || activeTab === 'user-database' ? 'active' : ''}`}
+            >
+              <span className="material-symbols-outlined text-[16px]">groups</span>
+              <span className="flex-1 text-left">User Data</span>
+            </button>
+          )}
+
+          {/* 5b. Staff Management (Super Admin Only) */}
+          {isSuperAdmin && (
+            <button
+              onClick={() => { setActiveTab('staff-management'); setSidebarOpen(false); }}
+              className={`nagulan-sidebar-btn ${activeTab === 'staff-management' ? 'active' : ''}`}
+            >
+              <span className="material-symbols-outlined text-[16px] text-[#C5A059]">admin_panel_settings</span>
+              <span className="flex-1 text-left">Staff Management</span>
+            </button>
+          )}
 
           {/* 6. Reports & Analytics (Consolidated) */}
           <button
@@ -2976,13 +2995,25 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
           )}
         </button>
 
-        <button
-          onClick={() => setActiveTab('user-data')}
-          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'user-data' || activeTab === 'user-database' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
-        >
-          <span className="material-symbols-outlined text-[14px]">groups</span>
-          <span>User Data</span>
-        </button>
+        {isSuperAdmin && (
+          <button
+            onClick={() => setActiveTab('user-data')}
+            className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'user-data' || activeTab === 'user-database' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+          >
+            <span className="material-symbols-outlined text-[14px]">groups</span>
+            <span>User Data</span>
+          </button>
+        )}
+
+        {isSuperAdmin && (
+          <button
+            onClick={() => setActiveTab('staff-management')}
+            className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'staff-management' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+          >
+            <span className="material-symbols-outlined text-[14px] text-[#C5A059]">admin_panel_settings</span>
+            <span>Staff</span>
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab('reports-analytics')}
@@ -3102,7 +3133,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             ======================================================== */}
         {(activeTab === 'dashboard' || activeTab === 'all-in-one') && (
           <div className="animate-fade-in">
-            <DashboardPage metricsData={liveMetricsData} />
+            <DashboardPage metricsData={liveMetricsData} isSuperAdmin={isSuperAdmin} />
           </div>
         )}
 
@@ -4751,7 +4782,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         {/* ========================================================
             VIEW 3: USER DATABASE (SPECIFIC USER IDs & ACTIVE, SUSPEND, BLOCK CONTROLS)
             ======================================================== */}
-        {(activeTab === 'user-data' || activeTab === 'user-database' || activeTab === 'all-in-one') && (
+        {isSuperAdmin && (activeTab === 'user-data' || activeTab === 'user-database' || activeTab === 'all-in-one') && (
           <section className="bg-white rounded-[16px] p-5 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)] space-y-4 animate-fade-in">
             {/* Header & Overall Counter Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#F3F4F6]">
@@ -5962,7 +5993,15 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         {activeTab === 'instagram-studio' && (
           <SuperAdminInstagramStudio
             hostingRequests={hostingRequests}
-            scrimRequests={scrimRequests}
+            scrimRequests={scrimsRequests}
+            isSuperAdmin={isSuperAdmin}
+            showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'staff-management' && isSuperAdmin && (
+          <SuperAdminStaffManagement
+            isSuperAdmin={isSuperAdmin}
             showToast={showToast}
           />
         )}

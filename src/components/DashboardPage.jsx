@@ -56,7 +56,7 @@ const DEFAULT_METRICS = {
   topOrganizers: [],
   popularFormats: [],
 };
-export const DashboardPage = ({ metricsData = null }) => {
+export const DashboardPage = ({ metricsData = null, isSuperAdmin = false }) => {
   const [data, setData] = useState(metricsData || DEFAULT_METRICS);
   const [loading, setLoading] = useState(false);
 
@@ -176,17 +176,19 @@ export const DashboardPage = ({ metricsData = null }) => {
             <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
           </div>
 
-          <div className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-200 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider block">
-                Total Users
-              </span>
-              <span className="text-sm sm:text-base font-bold text-emerald-600 font-mono mt-0.5 block">
-                {summary.totalUsers || 0} Registered
-              </span>
+          {isSuperAdmin && (
+            <div className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-200 shadow-xs flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider block">
+                  Total Users
+                </span>
+                <span className="text-sm sm:text-base font-bold text-emerald-600 font-mono mt-0.5 block">
+                  {summary.totalUsers || 0} Registered
+                </span>
+              </div>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
             </div>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-          </div>
+          )}
         </div>
 
         {/* Row 3: Visual Charts Section (Revenue Trend & Payment Share) */}

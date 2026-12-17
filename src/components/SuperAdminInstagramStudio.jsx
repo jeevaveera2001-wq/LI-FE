@@ -4,6 +4,7 @@ import axios from 'axios';
 export default function SuperAdminInstagramStudio({
   hostingRequests = [],
   scrimRequests = [],
+  isSuperAdmin = false,
   showToast
 }) {
   const [igConfig, setIgConfig] = useState(() => {
@@ -430,17 +431,19 @@ export default function SuperAdminInstagramStudio({
                   >
                     {publishingId === post.id ? 'Publishing...' : 'Verify & Publish'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const updated = igPosts.filter((p) => p.id !== post.id);
-                      setIgPosts(updated);
-                      localStorage.setItem('lt_admin_instagram_posts', JSON.stringify(updated));
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100 cursor-pointer"
-                  >
-                    Remove
-                  </button>
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = igPosts.filter((p) => p.id !== post.id);
+                        setIgPosts(updated);
+                        localStorage.setItem('lt_admin_instagram_posts', JSON.stringify(updated));
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
