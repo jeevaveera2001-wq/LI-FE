@@ -208,37 +208,18 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
                 <span className="material-symbols-outlined text-[15px]">flag</span>
               </button>
 
-              {/* Dynamic Live Estimation Ribbon */}
-              <div className="absolute top-3 right-3 md:top-6 md:right-6 bg-black/90 backdrop-blur-md border-2 border-gold-primary/70 rounded-2xl p-4 sm:p-5 md:p-8 text-right max-w-md shadow-[0_12px_40px_rgba(245,158,11,0.35)]">
-                <div className="flex items-center justify-end gap-1.5 mb-1.5">
-                  <span className="text-[11px] sm:text-xs md:text-sm font-extrabold uppercase tracking-widest text-gold-primary">
-                    Prize Pool Estimation
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-end gap-1.5 my-1">
-                  <span className="text-2xl sm:text-4xl md:text-6xl font-black text-white font-mono tracking-tight drop-shadow-[0_4px_14px_rgba(245,158,11,0.5)]">
-                    ₹ ??,{displayTrailingDigits}+
-                  </span>
-                </div>
-                <div className="flex items-center justify-end gap-2 mt-2">
-                  <span className="px-2.5 py-1 rounded-md text-[10px] md:text-xs font-mono font-bold uppercase bg-gold-primary/20 text-gold-primary border border-gold-primary/40">
-                    ● Live Counting Pool
-                  </span>
-                </div>
-                <p className="text-xs md:text-sm text-white/85 mt-2 leading-snug font-medium">
-                  32 Verified Clans &bull; LAN Stage &bull; Live Broadcast
-                </p>
-                <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-end gap-1.5 text-xs md:text-sm font-extrabold text-gold-primary">
-                  <span>Pre-Register: ₹199</span>
-                  <span>&rarr;</span>
-                </div>
+              {/* Desktop-only Prize Pool Estimation (Number Only) */}
+              <div className="hidden md:block absolute top-6 right-6 bg-black/90 backdrop-blur-md border-2 border-gold-primary/70 rounded-2xl px-6 py-4 text-right shadow-[0_12px_40px_rgba(245,158,11,0.35)]">
+                <span className="text-4xl lg:text-6xl font-black text-white font-mono tracking-tight drop-shadow-[0_4px_14px_rgba(245,158,11,0.5)]">
+                  ₹ ??,{displayTrailingDigits}+
+                </span>
               </div>
 
-              {/* Floating Status Bar Bottom */}
-              <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black via-black/80 to-transparent p-4 md:p-6 flex flex-wrap items-center justify-between gap-4 text-white">
+              {/* Desktop-only Floating Status Bar Bottom */}
+              <div className="hidden md:flex absolute bottom-0 inset-x-0 bg-linear-to-t from-black via-black/80 to-transparent p-6 flex-wrap items-center justify-between gap-4 text-white">
                 <div className="flex items-center gap-3">
                   <div className="size-3 rounded-full bg-gold-primary animate-ping"></div>
-                  <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-gold-primary">
+                  <span className="text-sm font-bold uppercase tracking-wider text-gold-primary">
                     LiveTournaments.in Championship Program &bull; Season 1 Launching Soon &bull; Pre-Register ₹ 199
                   </span>
                 </div>
@@ -248,6 +229,26 @@ export default function ChampionshipTrophySection({ onNavigate, currentUser }) {
                   <span>&bull;</span>
                   <span>Direct Invites: 16 Clans</span>
                 </div>
+              </div>
+            </div>
+
+            {/* Mobile-only Wordings & Prize Pool Number Outside the Image */}
+            <div className="md:hidden bg-black/95 border-t border-gold-primary/30 p-4 flex flex-col gap-3 text-white">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-gold-primary">
+                  Prize Pool Estimation
+                </span>
+                <span className="text-2xl font-black text-white font-mono tracking-tight">
+                  ₹ ??,{displayTrailingDigits}+
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-gold-primary">
+                <span className="size-2 rounded-full bg-gold-primary animate-ping shrink-0"></span>
+                <span>Season 1 Launching Soon &bull; Pre-Register ₹ 199</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-mono text-gray-300 pt-2 border-t border-white/10">
+                <span>Open Qualifiers: 16 Slots</span>
+                <span>Direct Invites: 16 Clans</span>
               </div>
             </div>
           </div>

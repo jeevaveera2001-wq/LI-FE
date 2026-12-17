@@ -43,12 +43,8 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
   }, []);
 
   const handleHostRedirect = () => {
-    if (!currentUser) {
-      if (onNavigate) onNavigate('login');
-      return;
-    }
     if (onNavigate) {
-      onNavigate('user-dashboard', 'broadcast');
+      onNavigate('host-tournament');
     }
   };
 

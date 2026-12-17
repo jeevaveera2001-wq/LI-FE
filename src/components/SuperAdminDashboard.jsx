@@ -446,9 +446,10 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
       }
       const map = new Map();
       [...list1, ...list2].forEach(item => {
-        if (item && item.id && !isMockEntry(item)) {
-          map.set(item.id, item);
-        }
+        if (!item || !item.id || isMockEntry(item)) return;
+        const idStr = String(item.id);
+        if (item.isOfficialFetched || idStr.startsWith('ai_') || idStr.startsWith('social_')) return;
+        map.set(item.id, item);
       });
       return Array.from(map.values());
     } catch (e) {
@@ -477,9 +478,10 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
       }
       const map = new Map();
       [...list1, ...list2].forEach(item => {
-        if (item && item.id && !isMockEntry(item)) {
-          map.set(item.id, item);
-        }
+        if (!item || !item.id || isMockEntry(item)) return;
+        const idStr = String(item.id);
+        if (item.isOfficialFetched || idStr.startsWith('ai_') || idStr.startsWith('social_')) return;
+        map.set(item.id, item);
       });
       return Array.from(map.values());
     } catch (e) {
@@ -508,9 +510,10 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
       }
       const map = new Map();
       [...list1, ...list2].forEach(item => {
-        if (item && item.id && !isMockEntry(item)) {
-          map.set(item.id, item);
-        }
+        if (!item || !item.id || isMockEntry(item)) return;
+        const idStr = String(item.id);
+        if (item.isOfficialFetched || idStr.startsWith('ai_') || idStr.startsWith('social_')) return;
+        map.set(item.id, item);
       });
       return Array.from(map.values());
     } catch (e) {
@@ -3547,8 +3550,8 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
               </div>
               <div className="bg-white rounded-[16px] p-4 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-[#6B7280]">MONTHLY SUB HOSTINGS</span>
-                <p className="text-[20px] font-bold text-[#1F2937] mt-1 nagulan-mono">{hostingRequests.filter(h => h.tier === 'championship' || h.tier === 'pro').length} / 80 Slots</p>
-                <p className="text-[10px] text-[#10B981] font-semibold mt-0.5">80 Monthly Sub-Hosting Slots</p>
+                <p className="text-[20px] font-bold text-[#1F2937] mt-1 nagulan-mono">{hostingRequests.filter(h => h.tier === 'championship' || h.tier === 'pro').length} Pro Hosts</p>
+                <p className="text-[10px] text-[#10B981] font-semibold mt-0.5">Unlimited Sub-Hosting</p>
               </div>
               <div className="bg-white rounded-[16px] p-4 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-[#6B7280]">DAILY SCRIMS</span>

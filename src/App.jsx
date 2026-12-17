@@ -23,6 +23,7 @@ import TournamentDetailPage from './components/TournamentDetailPage';
 import AllLiveStreamsPage from './components/AllLiveStreamsPage';
 import ChampionshipRegistrationPage from './components/ChampionshipRegistrationPage';
 import HostTournamentPage from './components/HostTournamentPage';
+import EsportsNewsSection from './components/EsportsNewsSection';
 import ContactUsSection from './components/ContactUsSection';
 import FloatingCommunityChat from './components/FloatingCommunityChat';
 import FloatingNotificationCenter from './components/FloatingNotificationCenter';
@@ -187,6 +188,7 @@ export default function App() {
       if (path.includes('partners') || hash.includes('partners')) return 'partners';
       if (path.includes('blogs') || hash.includes('blogs')) return 'blogs';
       if (path.includes('tournament-detail') || hash.includes('tournament-detail')) return 'tournament-detail';
+      if (path.includes('host-tournament') || hash.includes('host-tournament')) return 'host-tournament';
       if (path.includes('live-streams') || hash.includes('live-streams')) return 'live-streams';
       if (path.includes('championship-register') || hash.includes('championship-register')) return 'championship-register';
     }
@@ -242,6 +244,7 @@ export default function App() {
       else if (page === 'partners') targetUrl = '/partners';
       else if (page === 'blogs') targetUrl = '/blogs';
       else if (page === 'tournament-detail') targetUrl = '/tournament-detail';
+      else if (page === 'host-tournament') targetUrl = '/host-tournament';
       else if (page === 'live-streams') targetUrl = '/live-streams';
       else if (page === 'championship-register') targetUrl = '/championship-register';
       else if (page !== 'home') targetUrl = `/${page}`;
@@ -528,6 +531,7 @@ export default function App() {
                   <ChampionshipTrophySection onNavigate={navigateTo} />
                   <HostTournamentsSection onNavigate={navigateTo} currentUser={currentUser} />
                   <PreviousFinishedMatchesSection onNavigate={navigateTo} currentUser={currentUser} />
+                  <EsportsNewsSection onNavigate={navigateTo} />
                   <RecapsSection />
                   <PartnersSection onNavigate={navigateTo} />
                   <ContactUsSection onNavigate={navigateTo} currentUser={currentUser} />

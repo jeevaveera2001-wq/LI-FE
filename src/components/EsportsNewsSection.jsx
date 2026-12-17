@@ -1,0 +1,101 @@
+import React, { useEffect, useState } from 'react';
+
+export default function EsportsNewsSection({ onNavigate }) {
+  const [blogs, setBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const apiBase =
+    import.meta.env.VITE_API_URL ||
+    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? '/api'
+      : 'https://li-be.onrender.com/api');
+
+  useEffect(() => {
+    fetch(`${apiBase}/ai-fetch/esports-news`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.blogs)) {
+          setBlogs(data.blogs.slice(0, 6));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (!loading && blogs.length === 0) return null;
+
+  return (
+    <section
+      id="esports-news-section"
+      className="relative block-default-horizontal-spacing block-default-vertical-spacing bg-white-dirty"
+    >
+      <div className="block-default-content-width mx-auto">
+        <div className="flex flex-col gap-5 md:gap-8">
+          <div className="flex items-end justify-between gap-4">
+            <div className="text-dark-default section-title flex flex-col gap-1 text-left">
+              <h2 className="primary-bold-s26-lh110 md:primary-bold-s32-lh100 lg:primary-bold-s38-lh100">
+                Esports News
+              </h2>
+              <p className="primary-regular-s14-lh120 md:primary-regular-s18-lh120 text-[#6B7280]">
+                Daily verified esports headlines, official tournament announcements, and updates.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate?.('blogs')}
+              className="px-4 py-2 rounded-xl bg-black hover:bg-gold-primary hover:text-black text-white text-xs font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer"
+            >
+              Read All Blogs &rarr;
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-56 rounded-2xl bg-gray-200 animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
+              {blogs.map((blog) => (
+                <a
+                  key={blog.id}
+                  href={blog.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col"
+                >
+                  <div className="relative h-32 sm:h-44 overflow-hidden bg-black">
+                    <img
+                      src={blog.coverImage}
+                      alt={blog.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 text-gold-primary text-[9px] font-bold uppercase">
+                      {blog.sourceName}
+                    </span>
+                  </div>
+                  <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-gold-primary transition-colors line-clamp-2">
+                        {blog.title}
+                      </h3>
+                      <p className="text-[11px] text-gray-600 mt-1 line-clamp-2 hidden sm:block">
+                        {blog.excerpt}
+                      </p>
+                    </div>
+                    <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-500 font-mono">
+                      <span>{blog.date}</span>
+                      <span className="font-bold text-gray-900 group-hover:text-gold-primary">Read &rarr;</span>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
