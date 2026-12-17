@@ -4,6 +4,7 @@ import { getCardSlotsFromStorage, saveCardSlot, resetCardSlot } from '../utils/b
 
 export default function SuperAdminAiFetchSection({ showToast }) {
   const [gameFilter, setGameFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('upcoming');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -19,12 +20,13 @@ export default function SuperAdminAiFetchSection({ showToast }) {
       ? '/api'
       : 'https://li-be.onrender.com/api');
 
-  const handleFetchOfficial = async () => {
+  const handleFetchOfficial = async (overrideQ) => {
     setLoading(true);
     setErrorMsg('');
+    const activeQ = typeof overrideQ === 'string' ? overrideQ : searchQuery;
     try {
       const res = await axios.get(`${apiBase}/ai-fetch/tournaments`, {
-        params: { game: gameFilter, type: typeFilter }
+        params: { game: gameFilter, type: typeFilter, q: activeQ.trim(), includePrevious: true }
       });
       if (res.data?.success) {
         const validOnly = (Array.isArray(res.data.tournaments) ? res.data.tournaments : []).filter(
@@ -216,16 +218,26 @@ export default function SuperAdminAiFetchSection({ showToast }) {
         </div>
       </div>
 
-      {/* Filter & Fetch Controls */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-[#F9FAFB] p-3.5 rounded-xl border border-[#E5E7EB]">
-        <div className="flex items-center gap-2 flex-wrap flex-1">
+      {/* Filter, Search & Fetch Controls */}
+      <form
+        onSubmit={(e) => { e.preventDefault(); handleFetchOfficial(); }}
+        className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5 bg-[#F9FAFB] p-3.5 rounded-xl border border-[#E5E7EB]"
+      >
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search India tournaments (e.g. BGIS 2025, BMPS, PMGC, FFWS India)..."
+          className="flex-1 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 outline-none focus:border-[#C5A059]"
+        />
+        <div className="flex items-center gap-2 flex-wrap">
           <select
             value={gameFilter}
             onChange={(e) => setGameFilter(e.target.value)}
             className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-800 outline-none"
           >
-            <option value="ALL">All India Esports (BGMI, Free Fire, PUBG, Valorant)</option>
-            <option value="BGMI">BGMI (Battlegrounds Mobile India)</option>
+            <option value="ALL">All India Esports</option>
+            <option value="BGMI">BGMI</option>
             <option value="FREEFIRE">Free Fire MAX</option>
             <option value="PUBG">PUBG Mobile</option>
             <option value="VALORANT">Valorant</option>
@@ -236,24 +248,24 @@ export default function SuperAdminAiFetchSection({ showToast }) {
             onChange={(e) => setSelectedSlot(Number(e.target.value))}
             className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-800 outline-none"
           >
-            <option value={1}>Upload Target: Slot #1</option>
-            <option value={2}>Upload Target: Slot #2</option>
-            <option value={3}>Upload Target: Slot #3</option>
-            <option value={4}>Upload Target: Slot #4</option>
+            <option value={1}>Target: Slot #1</option>
+            <option value={2}>Target: Slot #2</option>
+            <option value={3}>Target: Slot #3</option>
+            <option value={4}>Target: Slot #4</option>
           </select>
         </div>
 
         <button
-          onClick={handleFetchOfficial}
+          type="submit"
           disabled={loading}
           className="px-5 py-2.5 rounded-lg bg-[#1F2937] hover:bg-black text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <span className={`material-symbols-outlined text-[16px] ${loading ? 'animate-spin' : ''}`}>
             {loading ? 'progress_activity' : 'search'}
           </span>
-          <span>{loading ? 'Fetching Official Sources...' : 'Fetch Official India Tournaments'}</span>
+          <span>{loading ? 'Fetching...' : 'Search & Fetch India'}</span>
         </button>
-      </div>
+      </form>
 
       {errorMsg && (
         <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
