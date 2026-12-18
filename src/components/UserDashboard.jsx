@@ -232,9 +232,9 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
     return {
       tournamentRoomFee: 10,
       dailyScrimsFee: 50,
-      broadcastPassWeekly: 249,
-      broadcastPassPro: 549,
-      broadcastPassMonthly: 999,
+      broadcastPassWeekly: 499,
+      broadcastPassPro: 999,
+      broadcastPassMonthly: 1499,
       featuredTournamentFee: 49
     };
   });
@@ -3488,60 +3488,78 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                     </h3>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {/* Weekly Pass */}
+                      {/* Pro Plan */}
                       <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs flex flex-col justify-between hover:border-gray-400 transition-all">
                         <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Weekly Package</span>
-                          <h3 className="font-bold text-base text-gray-900 mt-0.5">Weekly Stream Pass</h3>
-                          <span className="text-2xl font-black font-mono text-gray-900 mt-2 block">₹ {platformPricing.broadcastPassWeekly ?? 249}</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">30 Days Validity</span>
+                          <h3 className="font-bold text-base text-gray-900 mt-0.5">Pro</h3>
+                          <div className="mt-2">
+                            <span className="text-2xl font-black font-mono text-gray-900">₹ {platformPricing.broadcastPassWeekly ?? 499}</span>
+                            <span className="text-[11px] font-bold text-gray-500 ml-1">+ 18% GST</span>
+                            <span className="block text-[10.5px] font-mono text-emerald-700 font-bold">
+                              Total: ₹{Math.round((platformPricing.broadcastPassWeekly ?? 499) * 1.18)}
+                            </span>
+                          </div>
                           <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-                            7 Days streaming access. Channel link showcased across match lobbies. Auto-expires in 7 days.
+                            30-day plan: host live on any 10 days &amp; create unlimited tournaments on any 10 days (slot fees apply; Scrims not included).
                           </p>
                         </div>
                         <button
-                          onClick={() => handlePurchaseBroadcastPass('Weekly Pass', platformPricing.broadcastPassWeekly ?? 249, 7)}
+                          onClick={() => handlePurchaseBroadcastPass('Pro (30 Days • 10 Active Days)', Math.round((platformPricing.broadcastPassWeekly ?? 499) * 1.18), 30)}
                           disabled={isProcessingPayment}
                           className="mt-4 w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold cursor-pointer transition-colors shadow-xs"
                         >
-                          Purchase ₹{platformPricing.broadcastPassWeekly ?? 249} (7 Days)
+                          Purchase ₹{Math.round((platformPricing.broadcastPassWeekly ?? 499) * 1.18)} (Incl. GST • 30 Days)
                         </button>
                       </div>
 
-                      {/* Pro Pass */}
+                      {/* Pro Plus Plan */}
                       <div className="bg-white rounded-2xl p-5 border-2 border-gold-primary shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
                         <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-gold-primary">15 Days &bull; Recommended</span>
-                          <h3 className="font-bold text-base text-gray-900 mt-0.5">Pro Production Pass</h3>
-                          <span className="text-2xl font-black font-mono text-gold-primary mt-2 block">₹ {platformPricing.broadcastPassPro ?? 549}</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-gold-primary">30 Days &bull; Recommended</span>
+                          <h3 className="font-bold text-base text-gray-900 mt-0.5">Pro Plus</h3>
+                          <div className="mt-2">
+                            <span className="text-2xl font-black font-mono text-gold-primary">₹ {platformPricing.broadcastPassPro ?? 999}</span>
+                            <span className="text-[11px] font-bold text-gray-500 ml-1">+ 18% GST</span>
+                            <span className="block text-[10.5px] font-mono text-emerald-700 font-bold">
+                              Total: ₹{Math.round((platformPricing.broadcastPassPro ?? 999) * 1.18)}
+                            </span>
+                          </div>
                           <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-                            15 Days streaming access. Pinned live player showcase + channel link. Auto-expires in 15 days.
+                            30-day plan: host live on any 20 days &amp; create unlimited tournaments on any 20 days (slot fees apply; Scrims not included).
                           </p>
                         </div>
                         <button
-                          onClick={() => handlePurchaseBroadcastPass('Pro Pass', platformPricing.broadcastPassPro ?? 549, 15)}
+                          onClick={() => handlePurchaseBroadcastPass('Pro Plus (30 Days • 20 Active Days)', Math.round((platformPricing.broadcastPassPro ?? 999) * 1.18), 30)}
                           disabled={isProcessingPayment}
                           className="mt-4 w-full py-2.5 rounded-xl bg-gold-primary hover:bg-gold-light text-black text-xs font-bold cursor-pointer transition-colors shadow-xs"
                         >
-                          Purchase ₹{platformPricing.broadcastPassPro ?? 549} (15 Days)
+                          Purchase ₹{Math.round((platformPricing.broadcastPassPro ?? 999) * 1.18)} (Incl. GST • 30 Days)
                         </button>
                       </div>
 
-                      {/* Monthly Pass */}
+                      {/* Pro Max Plan */}
                       <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs flex flex-col justify-between hover:border-purple-300 transition-all">
                         <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600">Monthly 30 Days</span>
-                          <h3 className="font-bold text-base text-gray-900 mt-0.5">Monthly Elite Pass</h3>
-                          <span className="text-2xl font-black font-mono text-purple-700 mt-2 block">₹ {platformPricing.broadcastPassMonthly ?? 999}</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600">30 Days Unlimited</span>
+                          <h3 className="font-bold text-base text-gray-900 mt-0.5">Pro Max</h3>
+                          <div className="mt-2">
+                            <span className="text-2xl font-black font-mono text-purple-700">₹ {platformPricing.broadcastPassMonthly ?? 1499}</span>
+                            <span className="text-[11px] font-bold text-gray-500 ml-1">+ 18% GST</span>
+                            <span className="block text-[10.5px] font-mono text-emerald-700 font-bold">
+                              Total: ₹{Math.round((platformPricing.broadcastPassMonthly ?? 1499) * 1.18)}
+                            </span>
+                          </div>
                           <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-                            30 Days full monthly live match streaming. Verified host status &amp; direct embed player. Auto-expires in 30 days.
+                            Full 30-day unlimited live hosting, unlimited tournaments &amp; Scrims included for the entire month + verified host badge.
                           </p>
                         </div>
                         <button
-                          onClick={() => handlePurchaseBroadcastPass('Monthly Pass', platformPricing.broadcastPassMonthly ?? 999, 30)}
+                          onClick={() => handlePurchaseBroadcastPass('Pro Max (30 Days Unlimited)', Math.round((platformPricing.broadcastPassMonthly ?? 1499) * 1.18), 30)}
                           disabled={isProcessingPayment}
                           className="mt-4 w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold cursor-pointer transition-colors shadow-xs"
                         >
-                          Purchase ₹{platformPricing.broadcastPassMonthly ?? 999} (30 Days)
+                          Purchase ₹{Math.round((platformPricing.broadcastPassMonthly ?? 1499) * 1.18)} (Incl. GST • 30 Days)
                         </button>
                       </div>
                     </div>

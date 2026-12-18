@@ -484,7 +484,15 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
         return;
       }
 
-      // 1b. Collect mandatory ₹1 Sign-Up Fee via Razorpay before creating account
+      // 1b. Collect mandatory ₹1/month Auto-Pay Subscription via Razorpay (exempt for Staff)
+      let subOrder = { keyId: 'rzp_test_TKSMD0fP2Rxjxc', subscriptionId: null };
+      try {
+        const subResp = await axios.post('/api/payments/create-subscription', { email: cleanEmail });
+        if (subResp.data?.success && subResp.data?.subscriptionId) {
+          subOrder = { keyId: subResp.data.keyId || subOrder.keyId, subscriptionId: subResp.data.subscriptionId };
+        }
+      } catch (e) {}
+
       const paymentId = await new Promise((resolve, reject) => {
         const loadScript = () => new Promise((resScript) => {
           if (window.Razorpay) return resScript(true);
@@ -497,14 +505,15 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
 
         loadScript().then((loaded) => {
           const options = {
-            key: 'rzp_test_TKSMD0fP2Rxjxc',
-            amount: 100, // ₹1 in paise
-            currency: 'INR',
+            key: subOrder.keyId,
+            ...(subOrder.subscriptionId
+              ? { subscription_id: subOrder.subscriptionId }
+              : { amount: 100, currency: 'INR' }),
             name: 'LiveTournaments.in',
-            description: 'Mandatory Account Sign-Up Fee (₹1)',
+            description: 'Mandatory ₹1/Month Auto-Pay Registration (Exempt for Staff)',
             image: '/assets/lt_championship_trophy_card_4k.png',
             handler: function (response) {
-              resolve(response?.razorpay_payment_id || ('RZP_SIGNUP_' + Date.now()));
+              resolve(response?.razorpay_subscription_id || response?.razorpay_payment_id || ('RZP_AUTOPAY_' + Date.now()));
             },
             prefill: {
               name: regName.trim(),
@@ -514,7 +523,7 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
             theme: { color: '#DFBD78' },
             modal: {
               ondismiss: function () {
-                reject(new Error('₹1 sign-up payment was cancelled. Please complete the ₹1 payment to register.'));
+                reject(new Error('₹1/month Auto-Pay setup was cancelled. Please complete the ₹1 Auto-Pay to register.'));
               }
             }
           };
@@ -1017,6 +1026,72 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               )}
             </button>
 
+            <button
+              type="button"
+              onClick={async () => {
+                const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+                if (!clientId) {
+                  setErrorMessage('Google OAuth Client ID (VITE_GOOGLE_CLIENT_ID) is required in environment settings to enable Continue with Google.');
+                  return;
+                }
+                setErrorMessage('');
+                setLoading(true);
+                try {
+                  if (!window.google?.accounts?.id) {
+                    await new Promise((res, rej) => {
+                      const s = document.createElement('script');
+                      s.src = 'https://accounts.google.com/gsi/client';
+                      s.onload = res;
+                      s.onerror = rej;
+                      document.body.appendChild(s);
+                    });
+                  }
+                  window.google.accounts.id.initialize({
+                    client_id: clientId,
+                    callback: async (gResp) => {
+                      try {
+                        const res = await axios.post('/api/auth/google', { credential: gResp.credential });
+                        if (res.data?.requiresSubscription) {
+                          const subResp = await axios.post('/api/payments/create-subscription', { email: res.data.googleProfile?.email });
+                          const subId = subResp.data?.subscriptionId || null;
+                          const rzp = new window.Razorpay({
+                            key: subResp.data?.keyId || 'rzp_test_TKSMD0fP2Rxjxc',
+                            ...(subId ? { subscription_id: subId } : { amount: 100, currency: 'INR' }),
+                            name: 'LiveTournaments.in',
+                            description: 'Mandatory ₹1/Month Auto-Pay Registration',
+                            handler: async (payResp) => {
+                              const finalRes = await axios.post('/api/auth/google', {
+                                credential: gResp.credential,
+                                subscriptionRef: payResp?.razorpay_subscription_id || payResp?.razorpay_payment_id || `RZP_G_${Date.now()}`
+                              });
+                              if (finalRes.data?.user && onLoginSuccess) {
+                                onLoginSuccess(finalRes.data.user);
+                              }
+                            }
+                          });
+                          rzp.open();
+                        } else if (res.data?.user && onLoginSuccess) {
+                          onLoginSuccess(res.data.user);
+                        }
+                      } catch (e) {
+                        setErrorMessage(e?.response?.data?.error || 'Google sign-in failed.');
+                      } finally {
+                        setLoading(false);
+                      }
+                    }
+                  });
+                  window.google.accounts.id.prompt();
+                } catch (err) {
+                  setErrorMessage('Unable to load Google Sign-In.');
+                  setLoading(false);
+                }
+              }}
+              className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+            >
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="size-4" />
+              <span>Continue with Google (₹1/mo Auto-Pay for New Users)</span>
+            </button>
+
             <div className="text-center pt-1 text-[11px] text-white/60">
               Don't have an account?{' '}
               <button
@@ -1071,6 +1146,72 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               ) : (
                 <span>Send Reset Code →</span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+                if (!clientId) {
+                  setErrorMessage('Google OAuth Client ID (VITE_GOOGLE_CLIENT_ID) is required in environment settings to enable Continue with Google.');
+                  return;
+                }
+                setErrorMessage('');
+                setLoading(true);
+                try {
+                  if (!window.google?.accounts?.id) {
+                    await new Promise((res, rej) => {
+                      const s = document.createElement('script');
+                      s.src = 'https://accounts.google.com/gsi/client';
+                      s.onload = res;
+                      s.onerror = rej;
+                      document.body.appendChild(s);
+                    });
+                  }
+                  window.google.accounts.id.initialize({
+                    client_id: clientId,
+                    callback: async (gResp) => {
+                      try {
+                        const res = await axios.post('/api/auth/google', { credential: gResp.credential });
+                        if (res.data?.requiresSubscription) {
+                          const subResp = await axios.post('/api/payments/create-subscription', { email: res.data.googleProfile?.email });
+                          const subId = subResp.data?.subscriptionId || null;
+                          const rzp = new window.Razorpay({
+                            key: subResp.data?.keyId || 'rzp_test_TKSMD0fP2Rxjxc',
+                            ...(subId ? { subscription_id: subId } : { amount: 100, currency: 'INR' }),
+                            name: 'LiveTournaments.in',
+                            description: 'Mandatory ₹1/Month Auto-Pay Registration',
+                            handler: async (payResp) => {
+                              const finalRes = await axios.post('/api/auth/google', {
+                                credential: gResp.credential,
+                                subscriptionRef: payResp?.razorpay_subscription_id || payResp?.razorpay_payment_id || `RZP_G_${Date.now()}`
+                              });
+                              if (finalRes.data?.user && onLoginSuccess) {
+                                onLoginSuccess(finalRes.data.user);
+                              }
+                            }
+                          });
+                          rzp.open();
+                        } else if (res.data?.user && onLoginSuccess) {
+                          onLoginSuccess(res.data.user);
+                        }
+                      } catch (e) {
+                        setErrorMessage(e?.response?.data?.error || 'Google sign-in failed.');
+                      } finally {
+                        setLoading(false);
+                      }
+                    }
+                  });
+                  window.google.accounts.id.prompt();
+                } catch (err) {
+                  setErrorMessage('Unable to load Google Sign-In.');
+                  setLoading(false);
+                }
+              }}
+              className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+            >
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="size-4" />
+              <span>Continue with Google (₹1/mo Auto-Pay for New Users)</span>
             </button>
 
             <div className="text-center pt-1 text-[11px] text-white/60">
