@@ -554,8 +554,8 @@ export default function App() {
                   <NewsletterSection />
                   <GamesSection onNavigate={navigateTo} />
                   <FeaturedTournamentsSection onNavigate={navigateTo} currentUser={currentUser} />
-                  <ChampionshipTrophySection onNavigate={navigateTo} />
                   <HostTournamentsSection onNavigate={navigateTo} currentUser={currentUser} />
+                  <ChampionshipTrophySection onNavigate={navigateTo} />
                   {/* Hidden for now per user request — keep code intact for future */}
                   {false && <PreviousFinishedMatchesSection onNavigate={navigateTo} currentUser={currentUser} />}
                   <EsportsNewsSection onNavigate={navigateTo} />
