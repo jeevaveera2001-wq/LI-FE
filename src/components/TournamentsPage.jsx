@@ -919,7 +919,8 @@ export default function TournamentsPage({ onNavigate, currentUser }) {
       )}
       {/* Previous Finished Matches & 25-Slot Leaderboards */}
       <div className="mt-12">
-        <PreviousFinishedMatchesSection onNavigate={onNavigate} currentUser={currentUser} />
+        {/* Hidden for now per user request — keep code intact for future */}
+        {false && <PreviousFinishedMatchesSection onNavigate={onNavigate} currentUser={currentUser} />}
       </div>
 
       {/* 3D Interactive Glossy Card Spotlight Modal */}
