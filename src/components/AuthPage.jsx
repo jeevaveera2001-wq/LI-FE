@@ -1051,30 +1051,20 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
                     callback: async (gResp) => {
                       try {
                         const res = await axios.post('/api/auth/google', { credential: gResp.credential });
-                        if (res.data?.requiresSubscription) {
-                          const subResp = await axios.post('/api/payments/create-subscription', { email: res.data.googleProfile?.email });
-                          const subId = subResp.data?.subscriptionId || null;
-                          const rzp = new window.Razorpay({
-                            key: subResp.data?.keyId || 'rzp_test_TKSMD0fP2Rxjxc',
-                            ...(subId ? { subscription_id: subId } : { amount: 100, currency: 'INR' }),
-                            name: 'LiveTournaments.in',
-                            description: 'Mandatory ₹1/Month Auto-Pay Registration',
-                            handler: async (payResp) => {
-                              const finalRes = await axios.post('/api/auth/google', {
-                                credential: gResp.credential,
-                                subscriptionRef: payResp?.razorpay_subscription_id || payResp?.razorpay_payment_id || `RZP_G_${Date.now()}`
-                              });
-                              if (finalRes.data?.user && onLoginSuccess) {
-                                onLoginSuccess(finalRes.data.user);
-                              }
-                            }
-                          });
-                          rzp.open();
+                        if (res.data?.requiresRegistration || res.data?.success === false) {
+                          setErrorMessage(res.data?.error || 'Please register first before using Continue with Google.');
+                          setMode('register');
+                          setRegStep('details');
                         } else if (res.data?.user && onLoginSuccess) {
                           onLoginSuccess(res.data.user);
                         }
                       } catch (e) {
-                        setErrorMessage(e?.response?.data?.error || 'Google sign-in failed.');
+                        const errData = e?.response?.data;
+                        setErrorMessage(errData?.error || 'Please register first before using Continue with Google.');
+                        if (errData?.requiresRegistration) {
+                          setMode('register');
+                          setRegStep('details');
+                        }
                       } finally {
                         setLoading(false);
                       }
@@ -1089,7 +1079,7 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
             >
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="size-4" />
-              <span>Continue with Google (₹1/mo Auto-Pay for New Users)</span>
+              <span>Continue with Google (Registered Users)</span>
             </button>
 
             <div className="text-center pt-1 text-[11px] text-white/60">
@@ -1173,30 +1163,20 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
                     callback: async (gResp) => {
                       try {
                         const res = await axios.post('/api/auth/google', { credential: gResp.credential });
-                        if (res.data?.requiresSubscription) {
-                          const subResp = await axios.post('/api/payments/create-subscription', { email: res.data.googleProfile?.email });
-                          const subId = subResp.data?.subscriptionId || null;
-                          const rzp = new window.Razorpay({
-                            key: subResp.data?.keyId || 'rzp_test_TKSMD0fP2Rxjxc',
-                            ...(subId ? { subscription_id: subId } : { amount: 100, currency: 'INR' }),
-                            name: 'LiveTournaments.in',
-                            description: 'Mandatory ₹1/Month Auto-Pay Registration',
-                            handler: async (payResp) => {
-                              const finalRes = await axios.post('/api/auth/google', {
-                                credential: gResp.credential,
-                                subscriptionRef: payResp?.razorpay_subscription_id || payResp?.razorpay_payment_id || `RZP_G_${Date.now()}`
-                              });
-                              if (finalRes.data?.user && onLoginSuccess) {
-                                onLoginSuccess(finalRes.data.user);
-                              }
-                            }
-                          });
-                          rzp.open();
+                        if (res.data?.requiresRegistration || res.data?.success === false) {
+                          setErrorMessage(res.data?.error || 'Please register first before using Continue with Google.');
+                          setMode('register');
+                          setRegStep('details');
                         } else if (res.data?.user && onLoginSuccess) {
                           onLoginSuccess(res.data.user);
                         }
                       } catch (e) {
-                        setErrorMessage(e?.response?.data?.error || 'Google sign-in failed.');
+                        const errData = e?.response?.data;
+                        setErrorMessage(errData?.error || 'Please register first before using Continue with Google.');
+                        if (errData?.requiresRegistration) {
+                          setMode('register');
+                          setRegStep('details');
+                        }
                       } finally {
                         setLoading(false);
                       }
@@ -1211,7 +1191,7 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
             >
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="size-4" />
-              <span>Continue with Google (₹1/mo Auto-Pay for New Users)</span>
+              <span>Continue with Google (Registered Users)</span>
             </button>
 
             <div className="text-center pt-1 text-[11px] text-white/60">
