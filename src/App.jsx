@@ -576,11 +576,13 @@ export default function App() {
           onClose={() => setFullScreenLoading(false)}
         />
 
-        {/* Floating Top-Right Notifications & Match Alerts (Entire Project) */}
-        <FloatingNotificationCenter currentUser={currentUser} onNavigate={navigateTo} />
-
-        {/* Minimalist Floating Community & Match Group Chat */}
-        <FloatingCommunityChat currentUser={currentUser} onNavigate={navigateTo} />
+        {/* Floating Notifications & Community Chat (Hidden on Admin/Staff/User Dashboards) */}
+        {currentPage !== 'admin-dashboard' && currentPage !== 'user-dashboard' && (
+          <>
+            <FloatingNotificationCenter currentUser={currentUser} onNavigate={navigateTo} />
+            <FloatingCommunityChat currentUser={currentUser} onNavigate={navigateTo} />
+          </>
+        )}
       </div>
     </ErrorBoundary>
   );
