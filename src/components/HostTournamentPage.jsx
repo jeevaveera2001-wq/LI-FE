@@ -21,7 +21,8 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
   const [regEndDate, setRegEndDate] = useState('');
   const [tourneyStartDate, setTourneyStartDate] = useState('');
   const [tourneyEndDate, setTourneyEndDate] = useState('');
-  const [entryFee, setEntryFee] = useState('FREE');
+  const [entryType, setEntryType] = useState('FREE');
+  const [paidEntryAmount, setPaidEntryAmount] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [coverImage, setCoverImage] = useState('');
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -61,11 +62,13 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
   const extraFiveBlocks = Math.ceil(Math.max(0, numericSlotsPreview - 25) / 5);
   const isScrimType = eventType === 'SCRIM';
   const isChessSelected = selectedGame === 'Chess' || (selectedGame === 'Other' && customGame.toLowerCase().includes('chess'));
-  const calculatedHostingFee = isSuperAdmin
-    ? 0
-    : isChessSelected
+  const isFreeEntrySelected = entryType === 'FREE';
+  const baseHostingFeePreview = isChessSelected
     ? Math.ceil(numericSlotsPreview / 5) * 10
     : (isScrimType ? 50 + extraFiveBlocks * 25 : 10 + extraFiveBlocks * 10);
+  const calculatedHostingFee = isSuperAdmin
+    ? 0
+    : (isFreeEntrySelected ? Math.round(baseHostingFeePreview * 0.5) : baseHostingFeePreview);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -74,11 +77,13 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
     const finalGame = selectedGame === 'Other' ? customGame.trim() : selectedGame;
     const numericSlots = Math.max(1, Number(slotsQuantity) || 25);
     const isChessGame = finalGame.toLowerCase().includes('chess');
-    const hostingFee = isSuperAdmin
-      ? 0
-      : isChessGame
+    const isFreeEntry = entryType === 'FREE';
+    const rawHostingFee = isChessGame
       ? Math.ceil(numericSlots / 5) * 10
       : ((eventType === 'SCRIM' ? 50 : 10) + Math.ceil(Math.max(0, numericSlots - 25) / 5) * (eventType === 'SCRIM' ? 25 : 10));
+    const hostingFee = isSuperAdmin
+      ? 0
+      : (isFreeEntry ? Math.round(rawHostingFee * 0.5) : rawHostingFee);
 
     if (!title.trim()) {
       setErrorMsg('Please enter a tournament title.');
@@ -90,6 +95,10 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
     }
     if (!prizeAmount.trim()) {
       setErrorMsg('Please enter the prize amount.');
+      return;
+    }
+    if (!isFreeEntry && (!paidEntryAmount.trim() || Number(paidEntryAmount) <= 0)) {
+      setErrorMsg('Please enter a valid participant entry fee amount (₹).');
       return;
     }
     if (!coverImage.trim()) {
@@ -122,7 +131,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
           tournamentEnd: tourneyEndDate,
           schedule: `${tourneyStartDate} to ${tourneyEndDate}`,
           timing: tourneyStartDate,
-          entryFee: entryFee.trim() || 'FREE',
+          entryFee: isFreeEntry ? 'FREE ENTRY' : `₹ ${paidEntryAmount.trim()}`,
           image: coverImage.trim(),
           coverImage: coverImage.trim(),
           whatsapp: whatsapp.trim(),
@@ -293,6 +302,54 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                     Scrims (₹50 / 25 slots, +₹25 per 5 extra)
                   </button>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Participant Entry Fee * <span className="text-emerald-700 font-extrabold">(Free Entry = 50% OFF Hosting Fee)</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setEntryType('FREE')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                      entryType === 'FREE'
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    Free Entry (50% OFF Fee)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEntryType('PAID')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                      entryType === 'PAID'
+                        ? 'bg-gray-900 text-white border-gray-900'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    Paid Entry (Custom ₹)
+                  </button>
+                </div>
+
+                {entryType === 'FREE' ? (
+                  <p className="mt-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
+                    50% OFF Applied! Hosting fee reduced from ₹{baseHostingFeePreview} to ₹{calculatedHostingFee} for this {isScrimType ? 'scrim' : 'tournament'}.
+                  </p>
+                ) : (
+                  <div className="mt-2">
+                    <input
+                      type="number"
+                      min={1}
+                      required
+                      value={paidEntryAmount}
+                      onChange={(e) => setPaidEntryAmount(e.target.value)}
+                      placeholder="Enter participant entry fee in ₹ (e.g. 50)"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>

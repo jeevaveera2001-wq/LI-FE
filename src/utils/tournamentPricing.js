@@ -10,34 +10,24 @@ export function getIstDateKey(dateInput = new Date()) {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD
 }
 
-export function getTournamentOrScrimFee(type = 'TOURNAMENT', slots = 25, game = '') {
+export function getTournamentOrScrimFee(type = 'TOURNAMENT', slots = 25, game = '', isFreeEntry = false) {
   const numericSlots = Math.max(1, Number(slots) || 25);
   const isChess = String(game || '').toLowerCase().includes('chess');
+  let rawFee = 10;
   if (isChess) {
-    const chessBlocks = Math.ceil(numericSlots / 5);
-    return {
-      fee: chessBlocks * 10,
-      baseFee: 10,
-      extraPerFiveSlots: 10,
-      slots: numericSlots,
-      isChess: true
-    };
+    rawFee = Math.ceil(numericSlots / 5) * 10;
+  } else {
+    const extraFiveBlocks = Math.ceil(Math.max(0, numericSlots - 25) / 5);
+    const isScrim = String(type || '').toUpperCase() === 'SCRIM';
+    rawFee = isScrim ? 50 + extraFiveBlocks * 25 : 10 + extraFiveBlocks * 10;
   }
-  const extraFiveBlocks = Math.ceil(Math.max(0, numericSlots - 25) / 5);
-  const isScrim = String(type || '').toUpperCase() === 'SCRIM';
-  if (isScrim) {
-    return {
-      fee: 50 + extraFiveBlocks * 25,
-      baseFee: 50,
-      extraPerFiveSlots: 25,
-      slots: numericSlots
-    };
-  }
+  const fee = isFreeEntry ? Math.round(rawFee * 0.5) : rawFee;
   return {
-    fee: 10 + extraFiveBlocks * 10,
-    baseFee: 10,
-    extraPerFiveSlots: 10,
-    slots: numericSlots
+    fee,
+    originalFee: rawFee,
+    discountApplied: isFreeEntry ? '50% OFF (Free Entry)' : null,
+    slots: numericSlots,
+    isChess
   };
 }
 
