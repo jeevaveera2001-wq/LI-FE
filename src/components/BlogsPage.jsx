@@ -2,6 +2,13 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { OFFICIAL_BLOGS_DATA } from '../data/blogsData';
 
 export default function BlogsPage({ onNavigate, currentUser }) {
+  const isStaffOrAdmin = Boolean(
+    currentUser && (
+      ['superadmin', 'super_admin', 'admin', 'digital_marketing_manager', 'operations_manager'].includes((currentUser.role || '').toLowerCase()) ||
+      (currentUser.email || '').toLowerCase().trim() === 'superadmin@lt.in' ||
+      currentUser.isSuperAdmin === true
+    )
+  );
   const [customBlogs, setCustomBlogs] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('lt_custom_blogs') || '[]');
@@ -158,6 +165,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
 
   const handlePublishBlog = (e) => {
     e.preventDefault();
+    if (!isStaffOrAdmin) return;
     if (!newTitle.trim() || !newSummary.trim() || !newContent.trim()) {
       alert('Please fill in Title, Summary, and Article Content.');
       return;
@@ -211,18 +219,20 @@ export default function BlogsPage({ onNavigate, currentUser }) {
               LT.IN Official Esports Blog Channel
             </h1>
             <p className="text-[11px] text-gray-500">
-              {allBlogs.length} Official Event Guides &amp; Articles (2025 – Dec 2027) with Verified Backlinks
+              {allBlogs.length} Official Esports News &amp; Staff-Published Articles with Verified Backlinks
             </p>
           </div>
         </div>
 
-        <button
-          onClick={() => setShowWriteModal(true)}
-          className="px-4 py-2 rounded-xl bg-black hover:bg-gold-primary hover:text-black text-white text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
-        >
-          <span className="material-symbols-outlined text-[16px]">edit_square</span>
-          <span>Write a Blog</span>
-        </button>
+        {isStaffOrAdmin && (
+          <button
+            onClick={() => setShowWriteModal(true)}
+            className="px-4 py-2 rounded-xl bg-black hover:bg-gold-primary hover:text-black text-white text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[16px]">edit_square</span>
+            <span>Write a Blog</span>
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -355,8 +365,8 @@ export default function BlogsPage({ onNavigate, currentUser }) {
         </div>
       )}
 
-      {/* Write Blog Modal */}
-      {showWriteModal && (
+      {/* Write Blog Modal (Staff Only) */}
+      {isStaffOrAdmin && showWriteModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowWriteModal(false)}>
           <form onSubmit={handlePublishBlog} className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
