@@ -1026,62 +1026,6 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={async () => {
-                const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-                if (!clientId) {
-                  setErrorMessage('Google OAuth Client ID (VITE_GOOGLE_CLIENT_ID) is required in environment settings to enable Continue with Google.');
-                  return;
-                }
-                setErrorMessage('');
-                setLoading(true);
-                try {
-                  if (!window.google?.accounts?.id) {
-                    await new Promise((res, rej) => {
-                      const s = document.createElement('script');
-                      s.src = 'https://accounts.google.com/gsi/client';
-                      s.onload = res;
-                      s.onerror = rej;
-                      document.body.appendChild(s);
-                    });
-                  }
-                  window.google.accounts.id.initialize({
-                    client_id: clientId,
-                    callback: async (gResp) => {
-                      try {
-                        const res = await axios.post('/api/auth/google', { credential: gResp.credential });
-                        if (res.data?.requiresRegistration || res.data?.success === false) {
-                          setErrorMessage(res.data?.error || 'Please register first before using Continue with Google.');
-                          setMode('register');
-                          setRegStep('details');
-                        } else if (res.data?.user && onLoginSuccess) {
-                          onLoginSuccess(res.data.user);
-                        }
-                      } catch (e) {
-                        const errData = e?.response?.data;
-                        setErrorMessage(errData?.error || 'Please register first before using Continue with Google.');
-                        if (errData?.requiresRegistration) {
-                          setMode('register');
-                          setRegStep('details');
-                        }
-                      } finally {
-                        setLoading(false);
-                      }
-                    }
-                  });
-                  window.google.accounts.id.prompt();
-                } catch (err) {
-                  setErrorMessage('Unable to load Google Sign-In.');
-                  setLoading(false);
-                }
-              }}
-              className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
-            >
-              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="size-4" />
-              <span>Continue with Google (Registered Users)</span>
-            </button>
-
             <div className="text-center pt-1 text-[11px] text-white/60">
               Don't have an account?{' '}
               <button
@@ -1136,62 +1080,6 @@ export default function AuthPage({ initialMode = 'login', onNavigate, onNavigate
               ) : (
                 <span>Send Reset Code →</span>
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={async () => {
-                const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-                if (!clientId) {
-                  setErrorMessage('Google OAuth Client ID (VITE_GOOGLE_CLIENT_ID) is required in environment settings to enable Continue with Google.');
-                  return;
-                }
-                setErrorMessage('');
-                setLoading(true);
-                try {
-                  if (!window.google?.accounts?.id) {
-                    await new Promise((res, rej) => {
-                      const s = document.createElement('script');
-                      s.src = 'https://accounts.google.com/gsi/client';
-                      s.onload = res;
-                      s.onerror = rej;
-                      document.body.appendChild(s);
-                    });
-                  }
-                  window.google.accounts.id.initialize({
-                    client_id: clientId,
-                    callback: async (gResp) => {
-                      try {
-                        const res = await axios.post('/api/auth/google', { credential: gResp.credential });
-                        if (res.data?.requiresRegistration || res.data?.success === false) {
-                          setErrorMessage(res.data?.error || 'Please register first before using Continue with Google.');
-                          setMode('register');
-                          setRegStep('details');
-                        } else if (res.data?.user && onLoginSuccess) {
-                          onLoginSuccess(res.data.user);
-                        }
-                      } catch (e) {
-                        const errData = e?.response?.data;
-                        setErrorMessage(errData?.error || 'Please register first before using Continue with Google.');
-                        if (errData?.requiresRegistration) {
-                          setMode('register');
-                          setRegStep('details');
-                        }
-                      } finally {
-                        setLoading(false);
-                      }
-                    }
-                  });
-                  window.google.accounts.id.prompt();
-                } catch (err) {
-                  setErrorMessage('Unable to load Google Sign-In.');
-                  setLoading(false);
-                }
-              }}
-              className="w-full mt-2 py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
-            >
-              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="size-4" />
-              <span>Continue with Google (Registered Users)</span>
             </button>
 
             <div className="text-center pt-1 text-[11px] text-white/60">
