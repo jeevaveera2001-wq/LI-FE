@@ -2854,7 +2854,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
               className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#1F2937] text-xs font-bold cursor-pointer"
               title="Open Dashboard Sections"
             >
-              <span className="material-symbols-outlined text-[18px]">more_vert</span>
+              <span className="material-symbols-outlined text-[20px]">menu</span>
               <span>Sections</span>
             </button>
             <div className="hidden md:flex flex-col">

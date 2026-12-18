@@ -164,19 +164,28 @@ export default function App() {
     };
   }, [currentUser]);
 
+  const isStaffOrAdminUser = (u) => Boolean(
+    u && (
+      ['superadmin', 'super_admin', 'admin', 'digital_marketing_manager', 'operations_manager'].includes((u.role || '').toLowerCase()) ||
+      (u.email || '').toLowerCase().trim() === 'superadmin@lt.in' ||
+      u.isSuperAdmin === true
+    )
+  );
+
   const [currentPage, setCurrentPage] = useState(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
+      let storedStaff = false;
+      try {
+        const raw = localStorage.getItem('lt_user');
+        if (raw) storedStaff = isStaffOrAdminUser(JSON.parse(raw));
+      } catch (e) {}
+
+      if (path.includes('host-tournament') || hash.includes('host-tournament')) return 'host-tournament';
+      if (storedStaff) return 'admin-dashboard';
+
       if (path.includes('admin') || hash.includes('admin')) {
-        try {
-          const raw = localStorage.getItem('lt_user');
-          if (raw) {
-            const u = JSON.parse(raw);
-            const isStaffOrAdmin = u && (['superadmin', 'super_admin', 'admin', 'digital_marketing_manager', 'operations_manager'].includes((u.role || '').toLowerCase()) || u.email === 'superadmin@lt.in' || u.isSuperAdmin === true);
-            if (isStaffOrAdmin) return 'admin-dashboard';
-          }
-        } catch (e) {}
         return 'login';
       }
       if (path.includes('dashboard') || hash.includes('dashboard')) return 'user-dashboard';
@@ -188,12 +197,20 @@ export default function App() {
       if (path.includes('partners') || hash.includes('partners')) return 'partners';
       if (path.includes('blogs') || hash.includes('blogs')) return 'blogs';
       if (path.includes('tournament-detail') || hash.includes('tournament-detail')) return 'tournament-detail';
-      if (path.includes('host-tournament') || hash.includes('host-tournament')) return 'host-tournament';
       if (path.includes('live-streams') || hash.includes('live-streams')) return 'live-streams';
       if (path.includes('championship-register') || hash.includes('championship-register')) return 'championship-register';
     }
     return 'home';
   });
+
+  useEffect(() => {
+    if (isStaffOrAdminUser(currentUser) && currentPage !== 'admin-dashboard' && currentPage !== 'host-tournament') {
+      setCurrentPage('admin-dashboard');
+      if (typeof window !== 'undefined' && !window.location.pathname.toLowerCase().includes('admin')) {
+        window.history.replaceState({ page: 'admin-dashboard' }, '', '/admin');
+      }
+    }
+  }, [currentUser, currentPage]);
 
   // Global Loaders & Live Update Detection State
   const APP_VERSION = '2026.12.17.5';
@@ -206,6 +223,15 @@ export default function App() {
   const navigateTo = (page, param) => {
     setIsNavigating(true);
     setTimeout(() => setIsNavigating(false), 450);
+
+    // Logged-in Admins & Staff always redirect to Admin/Staff Dashboard instead of public home/showcase pages
+    if (isStaffOrAdminUser(currentUser) && page !== 'admin-dashboard' && page !== 'host-tournament') {
+      setCurrentPage('admin-dashboard');
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ page: 'admin-dashboard' }, '', '/admin');
+      }
+      return;
+    }
 
     // Security Gate: Protect admin dashboard from unauthorized navigation
     if (page === 'admin-dashboard') {
