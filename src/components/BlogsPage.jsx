@@ -120,8 +120,37 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       });
   }, []);
 
+  const [blogSyncTick, setBlogSyncTick] = useState(0);
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('lt_custom_blogs') || '[]');
+        if (Array.isArray(saved)) setCustomBlogs(saved);
+      } catch (e) {}
+      setBlogSyncTick((n) => n + 1);
+    };
+    window.addEventListener('lt_blogs_updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('lt_blogs_updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
   const allBlogs = useMemo(() => {
-    const merged = [...dailyNewsBlogs, ...customBlogs];
+    let deletedSet = new Set();
+    let blogEdits = {};
+    try {
+      const del = JSON.parse(localStorage.getItem('lt_deleted_blog_ids') || '[]');
+      if (Array.isArray(del)) deletedSet = new Set(del);
+      const ed = JSON.parse(localStorage.getItem('lt_blog_edits') || '{}');
+      if (ed && typeof ed === 'object') blogEdits = ed;
+    } catch (e) {}
+
+    const merged = [...dailyNewsBlogs, ...customBlogs]
+      .filter((b) => b && b.id && !deletedSet.has(b.id))
+      .map((b) => (blogEdits[b.id] ? { ...b, ...blogEdits[b.id] } : b));
     const seenImages = new Set();
     return merged.filter((b) => {
       if (!b || !b.image) return false;
@@ -130,7 +159,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       seenImages.add(imgKey);
       return true;
     });
-  }, [dailyNewsBlogs, customBlogs]);
+  }, [dailyNewsBlogs, customBlogs, blogSyncTick]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState('ALL');

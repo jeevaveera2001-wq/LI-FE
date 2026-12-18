@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import DashboardPage from './DashboardPage';
 import SuperAdminEsportsNews from './SuperAdminEsportsNews';
+import SuperAdminBlogsManager from './SuperAdminBlogsManager';
 import SuperAdminSocialSearcher from './SuperAdminSocialSearcher';
 import SuperAdminInstagramStudio from './SuperAdminInstagramStudio';
 import SuperAdminStaffManagement from './SuperAdminStaffManagement';
@@ -2723,6 +2724,15 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             <span className="flex-1 text-left">Instagram Studio</span>
           </button>
 
+          {/* 3e. Blogs Manager (Super Admin: View/Edit/Delete; Staff: View/Edit) */}
+          <button
+            onClick={() => { setActiveTab('blogs-manager'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'blogs-manager' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">article</span>
+            <span className="flex-1 text-left">Blogs</span>
+          </button>
+
           {/* 4. Contact Us Inquiries */}
           <button
             onClick={() => { setActiveTab('contact-requests'); setSidebarOpen(false); }}
@@ -2994,6 +3004,14 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         >
           <span className="material-symbols-outlined text-[14px] text-pink-600">photo_camera</span>
           <span>Instagram</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('blogs-manager')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'blogs-manager' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+        >
+          <span className="material-symbols-outlined text-[14px] text-[#C5A059]">article</span>
+          <span>Blogs</span>
         </button>
 
         <button
@@ -5997,6 +6015,13 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             ======================================================== */}
         {activeTab === 'ai-fetch' && (
           <SuperAdminEsportsNews showToast={showToast} />
+        )}
+
+        {activeTab === 'blogs-manager' && (
+          <SuperAdminBlogsManager
+            isSuperAdmin={isSuperAdmin}
+            showToast={showToast}
+          />
         )}
 
         {activeTab === 'social-research' && (
