@@ -52,6 +52,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       try {
         const feeds = [
           { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports', game: 'BGMI' },
+          { url: 'https://www.pcgamer.com/rss/', sourceName: 'PC Gamer', game: 'PC Games' },
           { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport', game: 'BGMI' },
           { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official', game: 'Chess.com' }
         ];
@@ -165,7 +166,16 @@ export default function BlogsPage({ onNavigate, currentUser }) {
   const [selectedGame, setSelectedGame] = useState('ALL');
   const [selectedYear, setSelectedYear] = useState('ALL');
   const [visibleCount, setVisibleCount] = useState(12);
-  const [activeBlog, setActiveBlog] = useState(null);
+  const [activeBlog, setActiveBlog] = useState(() => {
+    try {
+      const raw = localStorage.getItem('lt_active_blog_obj');
+      if (raw) {
+        localStorage.removeItem('lt_active_blog_obj');
+        return JSON.parse(raw);
+      }
+    } catch (e) {}
+    return null;
+  });
 
   // Write Blog Modal State
   const [showWriteModal, setShowWriteModal] = useState(false);
@@ -177,7 +187,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
   const [newBacklinkLabel, setNewBacklinkLabel] = useState('Official Tournament Link');
   const [newBacklinkUrl, setNewBacklinkUrl] = useState('https://www.battlegroundsmobileindia.com/');
 
-  const gamesList = ['ALL', 'BGMI', 'PUBG Mobile', 'Free Fire MAX', 'Chess.com', 'Valorant', 'Counter-Strike 2', 'Dota 2'];
+  const gamesList = ['ALL', 'BGMI', 'PUBG Mobile', 'Free Fire MAX', 'Chess.com', 'Valorant', 'PC Games', 'Esports News'];
 
   const filteredBlogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -230,6 +240,135 @@ export default function BlogsPage({ onNavigate, currentUser }) {
     setNewContent('');
     setActiveBlog(created);
   };
+
+  if (activeBlog) {
+    const paragraphs = Array.isArray(activeBlog.content)
+      ? activeBlog.content
+      : String(activeBlog.content || activeBlog.summary || '')
+          .split(/\n\n+/)
+          .filter(Boolean);
+
+    return (
+      <div className="min-h-screen bg-white-dirty text-dark-default flex flex-col font-['Inter',sans-serif]">
+        {/* Full-Page Article Header */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 sm:px-8 py-3.5">
+          <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <button
+              onClick={() => setActiveBlog(null)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+            >
+              ← Back to All Blogs &amp; News
+            </button>
+            <button
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+            >
+              Home
+            </button>
+          </div>
+        </header>
+
+        {/* Full-Page Blog Content */}
+        <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10">
+          <article className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+            {activeBlog.image && (
+              <div className="w-full h-56 sm:h-80 md:h-96 bg-gray-100 overflow-hidden">
+                <img
+                  src={activeBlog.image}
+                  alt={activeBlog.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+
+            <div className="p-6 sm:p-10 space-y-6">
+              {/* Category / Game / Date / Author Badges */}
+              <div className="flex flex-wrap items-center gap-2">
+                {activeBlog.game && (
+                  <span className="px-3 py-1 rounded-full bg-gold-primary/15 text-gold-dark text-[11px] font-black uppercase tracking-wider">
+                    {activeBlog.game}
+                  </span>
+                )}
+                {activeBlog.category && (
+                  <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-[11px] font-bold uppercase tracking-wider">
+                    {activeBlog.category}
+                  </span>
+                )}
+                {activeBlog.date && (
+                  <span className="text-xs font-semibold text-gray-500">
+                    {activeBlog.date}
+                  </span>
+                )}
+                {activeBlog.readTime && (
+                  <span className="text-xs font-semibold text-gray-400">
+                    • {activeBlog.readTime}
+                  </span>
+                )}
+              </div>
+
+              {/* Heading */}
+              <h1 className="text-2xl sm:text-4xl font-black text-gray-900 leading-tight tracking-tight">
+                {activeBlog.title}
+              </h1>
+
+              {activeBlog.author && (
+                <div className="text-xs font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100 pb-4">
+                  Published by <span className="text-gray-900">{activeBlog.author}</span>
+                </div>
+              )}
+
+              {/* Summary / Description Callout */}
+              {activeBlog.summary && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border-l-4 border-gold-primary text-sm sm:text-base font-medium text-gray-800 leading-relaxed">
+                  {activeBlog.summary}
+                </div>
+              )}
+
+              {/* Body Paragraphs */}
+              <div className="space-y-4 text-gray-700 text-sm sm:text-base leading-relaxed">
+                {paragraphs.map((para, idx) => (
+                  <p key={idx}>{para}</p>
+                ))}
+              </div>
+
+              {/* Optional Extra Images */}
+              {Array.isArray(activeBlog.extraImages) && activeBlog.extraImages.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  {activeBlog.extraImages.map((imgUrl, idx) => (
+                    <div key={idx} className="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50">
+                      <img src={imgUrl} alt={`${activeBlog.title} ${idx + 2}`} className="w-full h-52 object-cover" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Official Source Backlinks */}
+              {Array.isArray(activeBlog.backlinks) && activeBlog.backlinks.length > 0 && (
+                <div className="pt-6 border-t border-gray-100 space-y-3">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-gray-500">
+                    Official Sources &amp; References
+                  </h2>
+                  <div className="flex flex-wrap gap-2.5">
+                    {activeBlog.backlinks.map((link, idx) => (
+                      <a
+                        key={idx}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-gold-primary hover:text-black text-white text-xs font-bold transition-colors"
+                      >
+                        {link.label || 'Read Official Article'} ↗
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </article>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white-dirty text-dark-default flex flex-col font-['Inter',sans-serif]">
@@ -345,54 +484,6 @@ export default function BlogsPage({ onNavigate, currentUser }) {
           </div>
         )}
       </main>
-
-      {/* Read Blog Modal */}
-      {activeBlog && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setActiveBlog(null)}>
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="aspect-[16/9] bg-neutral-900 relative">
-              <img src={activeBlog.image} alt={activeBlog.title} className="size-full object-cover" />
-              <button
-                onClick={() => setActiveBlog(null)}
-                className="absolute top-3 right-3 size-8 rounded-full bg-black/80 text-white flex items-center justify-center cursor-pointer font-bold"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">{activeBlog.game}</span>
-                <span className="px-2.5 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold">{activeBlog.publishedAt}</span>
-                <span className="text-gray-500">By {activeBlog.author}</span>
-              </div>
-              <h2 className="text-xl font-black text-gray-900">{activeBlog.title}</h2>
-              <div className="space-y-3 text-sm text-gray-700 leading-relaxed">
-                {activeBlog.content.map((para, i) => (
-                  <p key={i}>{para}</p>
-                ))}
-              </div>
-              {activeBlog.backlinks?.length > 0 && (
-                <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">Official &amp; SEO Backlinks</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {activeBlog.backlinks.map((bl, idx) => (
-                      <a
-                        key={idx}
-                        href={bl.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:border-gold-primary text-xs font-bold text-blue-700 hover:underline"
-                      >
-                        {bl.label} ↗
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Write Blog Modal (Staff Only) */}
       {isStaffOrAdmin && showWriteModal && (

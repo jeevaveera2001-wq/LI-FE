@@ -15,6 +15,7 @@ export default function EsportsNewsSection({ onNavigate }) {
       try {
         const feeds = [
           { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports' },
+          { url: 'https://www.pcgamer.com/rss/', sourceName: 'PC Gamer' },
           { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport' },
           { url: 'https://www.chess.com/rss/news', sourceName: 'Chess.com Official' }
         ];
@@ -105,12 +106,27 @@ export default function EsportsNewsSection({ onNavigate }) {
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
               {blogs.map((blog) => (
-                <a
+                <div
                   key={blog.id}
-                  href={blog.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem('lt_active_blog_obj', JSON.stringify({
+                        id: blog.id,
+                        title: blog.title,
+                        game: blog.sourceName || 'Esports News',
+                        year: String(new Date().getFullYear()),
+                        category: 'Official Esports News',
+                        image: blog.coverImage,
+                        summary: blog.excerpt,
+                        content: blog.content || blog.excerpt,
+                        backlinks: blog.sourceUrl ? [{ label: blog.sourceName || 'Official Source', url: blog.sourceUrl }] : [],
+                        date: blog.date,
+                        author: blog.sourceName || 'Web Researcher'
+                      }));
+                    } catch (e) {}
+                    onNavigate?.('blogs');
+                  }}
+                  className="group rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col cursor-pointer"
                 >
                   <div className="relative h-32 sm:h-44 overflow-hidden bg-black">
                     <img
@@ -134,10 +150,10 @@ export default function EsportsNewsSection({ onNavigate }) {
                     </div>
                     <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-500 font-mono">
                       <span>{blog.date}</span>
-                      <span className="font-bold text-gray-900 group-hover:text-gold-primary">Read &rarr;</span>
+                      <span className="font-bold text-gray-900 group-hover:text-gold-primary">Read Full Article &rarr;</span>
                     </div>
                   </div>
-                </a>
+                </div>
               ))}
             </div>
           )}
