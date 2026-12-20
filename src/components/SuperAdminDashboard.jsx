@@ -2512,8 +2512,15 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
     showToast('🏆 New Tournament Created Successfully!');
   };
 
-  // Security Wall: Strict 403 Guard for unauthenticated access (Vector 1: type/admin)
-  if (!isSuperAdmin) {
+  const isAuthorizedStaff = useMemo(() => {
+    if (isSuperAdmin) return true;
+    if (!currentUser) return false;
+    const role = (currentUser.role || '').toLowerCase();
+    return ['admin', 'operations_manager', 'digital_marketing_manager'].includes(role);
+  }, [currentUser, isSuperAdmin]);
+
+  // Security Wall: Strict 403 Guard for unauthenticated / non-staff access
+  if (!isAuthorizedStaff) {
     return (
       <div className="min-h-screen bg-[#0E0E10] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-[#18181B] border border-red-500/30 rounded-2xl p-8 text-center shadow-2xl space-y-4">

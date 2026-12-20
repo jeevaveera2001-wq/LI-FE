@@ -316,7 +316,11 @@ export default function App() {
       localStorage.removeItem('lt_user');
     } catch (e) {}
     setCurrentUser(null);
-    navigateTo('home');
+    setSelectedRegistrationTourney(null);
+    setCurrentPage('home');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ page: 'home' }, '', '/');
+    }
   };
 
   useEffect(() => {
