@@ -2690,7 +2690,43 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
             )}
           </button>
 
-          {/* 3. Result Verifier */}
+          {/* 5b. Broadcast Live AI (YouTube, Instagram & Facebook) */}
+          <button
+            onClick={() => { setActiveTab('social-research'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'social-research' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-red-500">live_tv</span>
+            <span className="flex-1 text-left">Broadcast Live AI</span>
+          </button>
+
+          {/* 6. Web Researcher */}
+          <button
+            onClick={() => { setActiveTab('ai-fetch'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'ai-fetch' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">newspaper</span>
+            <span className="flex-1 text-left">Web Researcher</span>
+          </button>
+
+          {/* 6b. Blogs Manager (Super Admin: View/Edit/Delete; Staff: View/Edit) */}
+          <button
+            onClick={() => { setActiveTab('blogs-manager'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'blogs-manager' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">article</span>
+            <span className="flex-1 text-left">Blogs</span>
+          </button>
+
+          {/* 7. Instagram Studio */}
+          <button
+            onClick={() => { setActiveTab('instagram-studio'); setSidebarOpen(false); }}
+            className={`nagulan-sidebar-btn ${activeTab === 'instagram-studio' ? 'active' : ''}`}
+          >
+            <span className="material-symbols-outlined text-[16px] text-pink-600">photo_camera</span>
+            <span className="flex-1 text-left">Instagram Studio</span>
+          </button>
+
+          {/* 8. Result Verifier */}
           <button
             onClick={() => { setActiveTab('result-verifier'); setSidebarOpen(false); }}
             className={`nagulan-sidebar-btn ${activeTab === 'result-verifier' ? 'active' : ''}`}
@@ -2702,42 +2738,6 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                 {pendingResultsCount}
               </span>
             )}
-          </button>
-
-          {/* 3b. Esports News */}
-          <button
-            onClick={() => { setActiveTab('ai-fetch'); setSidebarOpen(false); }}
-            className={`nagulan-sidebar-btn ${activeTab === 'ai-fetch' ? 'active' : ''}`}
-          >
-            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">newspaper</span>
-            <span className="flex-1 text-left">Web Researcher</span>
-          </button>
-
-          {/* 3c. Broadcast Live AI (YouTube, Instagram & Facebook) */}
-          <button
-            onClick={() => { setActiveTab('social-research'); setSidebarOpen(false); }}
-            className={`nagulan-sidebar-btn ${activeTab === 'social-research' ? 'active' : ''}`}
-          >
-            <span className="material-symbols-outlined text-[16px] text-red-500">live_tv</span>
-            <span className="flex-1 text-left">Broadcast Live AI</span>
-          </button>
-
-          {/* 3d. Instagram Studio */}
-          <button
-            onClick={() => { setActiveTab('instagram-studio'); setSidebarOpen(false); }}
-            className={`nagulan-sidebar-btn ${activeTab === 'instagram-studio' ? 'active' : ''}`}
-          >
-            <span className="material-symbols-outlined text-[16px] text-pink-600">photo_camera</span>
-            <span className="flex-1 text-left">Instagram Studio</span>
-          </button>
-
-          {/* 3e. Blogs Manager (Super Admin: View/Edit/Delete; Staff: View/Edit) */}
-          <button
-            onClick={() => { setActiveTab('blogs-manager'); setSidebarOpen(false); }}
-            className={`nagulan-sidebar-btn ${activeTab === 'blogs-manager' ? 'active' : ''}`}
-          >
-            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">article</span>
-            <span className="flex-1 text-left">Blogs</span>
           </button>
 
           {/* 4. Contact Us Inquiries */}
@@ -2977,16 +2977,11 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         </button>
 
         <button
-          onClick={() => setActiveTab('result-verifier')}
-          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'result-verifier' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+          onClick={() => setActiveTab('social-research')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'social-research' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
         >
-          <span className="material-symbols-outlined text-[14px]">fact_check</span>
-          <span>Result Verifier</span>
-          {pendingResultsCount > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700 text-[9px] font-bold">
-              {pendingResultsCount}
-            </span>
-          )}
+          <span className="material-symbols-outlined text-[14px] text-red-500">live_tv</span>
+          <span>Broadcast Live AI</span>
         </button>
 
         <button
@@ -2998,11 +2993,11 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         </button>
 
         <button
-          onClick={() => setActiveTab('social-research')}
-          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'social-research' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+          onClick={() => setActiveTab('blogs-manager')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'blogs-manager' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
         >
-          <span className="material-symbols-outlined text-[14px] text-red-500">live_tv</span>
-          <span>Broadcast Live AI</span>
+          <span className="material-symbols-outlined text-[14px] text-[#C5A059]">article</span>
+          <span>Blogs</span>
         </button>
 
         <button
@@ -3014,11 +3009,16 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         </button>
 
         <button
-          onClick={() => setActiveTab('blogs-manager')}
-          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'blogs-manager' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
+          onClick={() => setActiveTab('result-verifier')}
+          className={`px-2.5 py-1.5 rounded-[6px] transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${activeTab === 'result-verifier' ? 'bg-[#1F2937] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6]'}`}
         >
-          <span className="material-symbols-outlined text-[14px] text-[#C5A059]">article</span>
-          <span>Blogs</span>
+          <span className="material-symbols-outlined text-[14px]">fact_check</span>
+          <span>Result Verifier</span>
+          {pendingResultsCount > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700 text-[9px] font-bold">
+              {pendingResultsCount}
+            </span>
+          )}
         </button>
 
         <button
