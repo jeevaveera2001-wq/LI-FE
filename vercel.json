@@ -1,5 +1,11 @@
 {
   "outputDirectory": "dist",
+  "crons": [
+    {
+      "path": "/api/ai-fetch/web-research",
+      "schedule": "30 2 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/auth/:action*",
