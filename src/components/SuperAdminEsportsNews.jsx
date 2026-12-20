@@ -11,7 +11,8 @@ const QUICK_TOPICS = [
 
 export default function SuperAdminEsportsNews({ showToast }) {
   const [blogs, setBlogs] = useState([]);
-  const [searchResults, setSearchResults] = useState([]);
+  const [activeReaderBlog, setActiveReaderBlog] = useState(null);
+  const [publishedIds, setPublishedIds] = useState(() => new Set());
   const [searchQuery, setSearchQuery] = useState('BGMI PUBG Valorant Chess.com esports PC games');
   const [loading, setLoading] = useState(false);
   const [lastGeneratedAt, setLastGeneratedAt] = useState(null);
@@ -22,28 +23,58 @@ export default function SuperAdminEsportsNews({ showToast }) {
       ? '/api'
       : 'https://li-be.onrender.com/api');
 
+  const syncToLocalBlogArchive = (articles) => {
+    try {
+      const existing = JSON.parse(localStorage.getItem('lt_archived_news_blogs') || '[]');
+      const mapped = articles.map((b) => {
+        const src = (b.sourceName || '').toLowerCase();
+        const inferredGame = src.includes('chess') ? 'Chess.com' : src.includes('pc gamer') ? 'PC Games' : 'Esports News';
+        return {
+          id: b.id,
+          title: b.title,
+          game: inferredGame,
+          year: String(new Date().getFullYear()),
+          category: 'Official Esports News',
+          image: b.coverImage,
+          extraImages: b.extraImages || [],
+          summary: b.excerpt,
+          content: b.content || b.excerpt,
+          backlinks: b.sourceUrl ? [{ label: b.sourceName || 'Official Source', url: b.sourceUrl }] : [],
+          publishedAt: b.publishedAt || new Date().toISOString(),
+          date: b.date || new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          author: b.author || 'Web Researcher'
+        };
+      });
+      const seen = new Set();
+      const combined = [...mapped, ...(Array.isArray(existing) ? existing : [])].filter((it) => {
+        const k = String(it?.image || '').split('?')[0].toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      localStorage.setItem('lt_archived_news_blogs', JSON.stringify(combined.slice(0, 100)));
+      window.dispatchEvent(new Event('lt_blogs_updated'));
+    } catch (e) {}
+  };
+
   const runWebResearch = async (queryOverride = null, sendReminder = false) => {
     const activeQ = (queryOverride ?? searchQuery).trim() || 'esports BGMI PUBG Valorant Chess.com PC games';
     setLoading(true);
     try {
-      const qEnc = encodeURIComponent(activeQ);
-      const googleRss = `https://news.google.com/rss/search?q=${qEnc}&hl=en-IN&gl=IN&ceid=IN:en`;
-      const bingRss = `https://www.bing.com/news/search?q=${qEnc}&format=rss`;
-      const yahooRss = `https://news.search.yahoo.com/rss?p=${qEnc}`;
-
       const visualFeeds = [
         { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports', engine: 'Official Web' },
         { url: 'https://www.pcgamer.com/rss/', sourceName: 'PC Gamer', engine: 'PC Games' },
         { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport', engine: 'India Esports' }
       ];
 
-      const engineFeeds = [
-        { url: googleRss, sourceName: 'Google News', engine: 'google.com' },
-        { url: bingRss, sourceName: 'Microsoft Bing', engine: 'bing.com' },
-        { url: yahooRss, sourceName: 'Yahoo Search', engine: 'yahoo.com' }
-      ];
-
-      const [backendRes, visualResps, engineResps] = await Promise.all([
+      const [webResearchRes, backendRes, visualResps] = await Promise.all([
+        fetch(`${apiBase}/ai-fetch/web-research`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: activeQ, autoPublish: true })
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
         fetch(`${apiBase}/ai-fetch/esports-news${sendReminder ? '?refresh=1' : ''}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
@@ -54,31 +85,35 @@ export default function SuperAdminEsportsNews({ showToast }) {
               .then((d) => ({ d, ...f }))
               .catch(() => ({ d: null, ...f }))
           )
-        ),
-        Promise.all(
-          engineFeeds.map((f) =>
-            fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`)
-              .then((r) => (r.ok ? r.json() : null))
-              .then((d) => ({ d, ...f }))
-              .catch(() => ({ d: null, ...f }))
-          )
         )
       ]);
 
-      // 1. Visual official esports & PC game articles (unique cover images)
       const items = [];
       const seenImages = new Set();
 
+      // 1. Live Web Research results (Google, Bing, Yahoo + official sites) with verified cover images & auto-stored to DB
+      if (webResearchRes?.success && Array.isArray(webResearchRes.results)) {
+        webResearchRes.results.forEach((b) => {
+          const key = String(b.coverImage || '').split('?')[0].toLowerCase().trim();
+          if (key && !seenImages.has(key)) {
+            seenImages.add(key);
+            items.push({ ...b, autoStored: true });
+          }
+        });
+      }
+
+      // 2. Stored backend esports blogs
       if (backendRes?.success && Array.isArray(backendRes.blogs)) {
         backendRes.blogs.forEach((b) => {
           const key = String(b.coverImage || '').split('?')[0].toLowerCase().trim();
           if (key && !seenImages.has(key)) {
             seenImages.add(key);
-            items.push(b);
+            items.push({ ...b, autoStored: true });
           }
         });
       }
 
+      // 3. Direct RSS visual fallback
       visualResps.forEach(({ d, sourceName }) => {
         if (d?.status === 'ok' && Array.isArray(d.items)) {
           d.items.forEach((it, idx) => {
@@ -99,6 +134,7 @@ export default function SuperAdminEsportsNews({ showToast }) {
                 coverImage: cover,
                 excerpt: body.slice(0, 180) + (body.length > 180 ? '...' : ''),
                 content: body,
+                publishedAt: it.pubDate ? new Date(it.pubDate).toISOString() : new Date().toISOString(),
                 date: it.pubDate
                   ? new Date(it.pubDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                   : 'Today'
@@ -108,33 +144,13 @@ export default function SuperAdminEsportsNews({ showToast }) {
         }
       });
 
-      // 2. Live Search Engine results from google.com, bing.com, and yahoo.com
-      const engineItems = [];
-      const seenLinks = new Set();
-      engineResps.forEach(({ d, sourceName, engine }) => {
-        if (d?.status === 'ok' && Array.isArray(d.items)) {
-          d.items.forEach((it, idx) => {
-            if (!it?.title || !it?.link || seenLinks.has(it.link)) return;
-            seenLinks.add(it.link);
-            const body = String(it.description || it.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-            engineItems.push({
-              id: `eng_${engine}_${idx}_${it.guid || it.link}`,
-              title: it.title,
-              sourceName,
-              engine,
-              url: it.link,
-              excerpt: body.slice(0, 160),
-              date: it.pubDate
-                ? new Date(it.pubDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                : 'Today'
-            });
-          });
-        }
-      });
+      items.sort((a, b) => (new Date(b.publishedAt || b.date || 0).getTime() || 0) - (new Date(a.publishedAt || a.date || 0).getTime() || 0));
 
       setBlogs(items);
-      setSearchResults(engineItems);
       setLastGeneratedAt(new Date().toISOString());
+      if (items.length > 0) {
+        syncToLocalBlogArchive(items);
+      }
 
       if (sendReminder && items.length > 0) {
         await fetch('/api/notify-email', {
@@ -142,13 +158,15 @@ export default function SuperAdminEsportsNews({ showToast }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             type: 'DAILY_ESPORTS_NEWS_BLOGS',
-            subject: `[LT.IN Web Researcher] ${items.length} Visual + ${engineItems.length} Search Results Ready`,
+            subject: `[LT.IN Web Researcher] ${items.length} Verified Blogs with Cover Images Stored`,
             userEmail: 'livetournaments.in@gmail.com',
             userName: 'Web Researcher',
             text: items.slice(0, 8).map((b, i) => `${i + 1}. ${b.title} (${b.sourceName})\n   ${b.sourceUrl}`).join('\n\n')
           })
         }).catch(() => {});
-        showToast?.(`📰 Found ${items.length} visual articles & ${engineItems.length} Google/Bing/Yahoo results!`);
+        showToast?.(`📰 Fetched & stored ${items.length} verified articles with cover images to Blogs!`);
+      } else if (queryOverride !== null && items.length > 0) {
+        showToast?.(`✓ Found & synced ${items.length} articles with cover images to Blogs`);
       }
     } catch (err) {
       showToast?.('Failed to run Web Researcher query');
@@ -161,11 +179,29 @@ export default function SuperAdminEsportsNews({ showToast }) {
     runWebResearch(null, false);
   }, []);
 
-  const handlePublishToBlogs = (article) => {
+  const handlePublishToBlogs = async (article) => {
     try {
+      await fetch(`${apiBase}/ai-fetch/publish-blog`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: article.id,
+          title: article.title,
+          coverImage: article.coverImage,
+          extraImages: article.extraImages || [],
+          excerpt: article.excerpt,
+          content: article.content || article.excerpt,
+          sourceName: article.sourceName || 'Web Researcher',
+          sourceUrl: article.sourceUrl,
+          publishedAt: article.publishedAt || new Date().toISOString(),
+          date: article.date,
+          author: article.author || 'Web Researcher'
+        })
+      }).catch(() => {});
+
       const existing = JSON.parse(localStorage.getItem('lt_custom_blogs') || '[]');
       const newBlog = {
-        id: `web_blog_${Date.now()}`,
+        id: article.id || `web_blog_${Date.now()}`,
         title: article.title,
         game: 'Esports News',
         year: String(new Date().getFullYear()),
@@ -174,14 +210,92 @@ export default function SuperAdminEsportsNews({ showToast }) {
         summary: article.excerpt,
         content: article.content || article.excerpt,
         backlinks: [{ label: article.sourceName || 'Official Source', url: article.sourceUrl }],
+        publishedAt: article.publishedAt || new Date().toISOString(),
         date: article.date,
         author: 'Web Researcher'
       };
-      localStorage.setItem('lt_custom_blogs', JSON.stringify([newBlog, ...(Array.isArray(existing) ? existing : [])]));
+      const filteredExisting = Array.isArray(existing) ? existing.filter((x) => x.title !== newBlog.title) : [];
+      localStorage.setItem('lt_custom_blogs', JSON.stringify([newBlog, ...filteredExisting]));
       window.dispatchEvent(new Event('lt_blogs_updated'));
-      showToast?.('✓ Added article to Blogs section!');
+      setPublishedIds((prev) => new Set([...prev, article.id]));
+      showToast?.('✓ Stored directly into Blogs database!');
     } catch (e) {}
   };
+
+  if (activeReaderBlog) {
+    const paragraphs = Array.isArray(activeReaderBlog.content)
+      ? activeReaderBlog.content
+      : String(activeReaderBlog.content || activeReaderBlog.excerpt || '')
+          .split(/\n\n+/)
+          .filter(Boolean);
+
+    return (
+      <section className="bg-white rounded-[16px] p-4 sm:p-6 border border-[#D1D1D1]/60 shadow-sm space-y-5 animate-fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+          <button
+            type="button"
+            onClick={() => setActiveReaderBlog(null)}
+            className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
+          >
+            ← Back to Web Researcher
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePublishToBlogs(activeReaderBlog)}
+              className="px-3.5 py-2 rounded-xl bg-[#C5A059] hover:bg-[#b58f47] text-black text-xs font-extrabold cursor-pointer"
+            >
+              {publishedIds.has(activeReaderBlog.id) || activeReaderBlog.autoStored ? '✓ Stored in Blogs' : '+ Store in Blogs'}
+            </button>
+            {activeReaderBlog.sourceUrl && (
+              <a
+                href={activeReaderBlog.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold hover:bg-black"
+              >
+                Official Source ↗
+              </a>
+            )}
+          </div>
+        </div>
+
+        <article className="max-w-3xl mx-auto space-y-5">
+          {activeReaderBlog.coverImage && (
+            <img
+              src={activeReaderBlog.coverImage}
+              alt={activeReaderBlog.title}
+              className="w-full h-56 sm:h-80 object-cover rounded-2xl border border-gray-200 bg-black"
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="px-2.5 py-1 rounded-full bg-[#C5A059]/20 text-[#9c7830] font-extrabold uppercase">
+              {activeReaderBlog.sourceName}
+            </span>
+            {activeReaderBlog.engine && (
+              <span className="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-bold">
+                {activeReaderBlog.engine}
+              </span>
+            )}
+            <span className="text-gray-500 font-mono">{activeReaderBlog.date}</span>
+          </div>
+          <h2 className="text-xl sm:text-3xl font-black text-gray-900 leading-tight">
+            {activeReaderBlog.title}
+          </h2>
+          {activeReaderBlog.excerpt && (
+            <div className="p-4 rounded-xl bg-amber-50/70 border-l-4 border-[#C5A059] text-sm font-medium text-gray-800">
+              {activeReaderBlog.excerpt}
+            </div>
+          )}
+          <div className="space-y-3 text-sm sm:text-base text-gray-700 leading-relaxed">
+            {paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </article>
+      </section>
+    );
+  }
 
   return (
     <section className="bg-white rounded-[16px] p-4 sm:p-5 border border-[#D1D1D1]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)] space-y-5 animate-fade-in">
@@ -281,78 +395,61 @@ export default function SuperAdminEsportsNews({ showToast }) {
         </div>
       </div>
 
-      {/* Live Search Engine Results (Google, Bing, Yahoo) */}
-      {searchResults.length > 0 && (
-        <div className="space-y-2.5">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
-            Search Engine Results ({searchResults.length} from Google, Bing &amp; Yahoo)
-          </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1">
-            {searchResults.map((item) => (
-              <a
-                key={item.id}
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-3 rounded-xl border border-gray-200 hover:border-[#C5A059] bg-gray-50 flex flex-col justify-between gap-1.5 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase bg-gray-900 text-[#DFBD78]">
-                    {item.engine}
-                  </span>
-                  <span className="text-[10px] font-mono text-gray-400">{item.date}</span>
-                </div>
-                <p className="text-xs font-bold text-gray-900 line-clamp-2">{item.title}</p>
-                {item.excerpt && <p className="text-[11px] text-gray-600 line-clamp-2">{item.excerpt}</p>}
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Official Visual Esports & PC Gaming Articles */}
+      {/* Official Visual Esports & PC Gaming Articles (with Cover Images + Reader + Direct Blog Store) */}
       <div className="space-y-2.5">
         <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
-          Verified Official Articles with Cover Images ({blogs.length})
+          Verified Articles with Cover Images &amp; Stored to Blogs ({blogs.length})
         </h4>
         {blogs.length === 0 ? (
           <div className="py-8 text-center text-gray-400 text-xs">
-            {loading ? 'Searching Google, Bing, Yahoo, and official esports sites...' : 'Click "Search Web" to fetch articles.'}
+            {loading ? 'Searching Google, Bing, Yahoo, and fetching cover images...' : 'Click "Search Web" to fetch articles with cover images.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {blogs.map((blog) => (
               <div key={blog.id} className="rounded-xl border border-gray-200 overflow-hidden bg-gray-50 flex flex-col">
-                <img
-                  src={blog.coverImage}
-                  alt={blog.title}
-                  className="w-full h-40 object-cover bg-black"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                />
+                <div
+                  onClick={() => setActiveReaderBlog(blog)}
+                  className="cursor-pointer group"
+                >
+                  <img
+                    src={blog.coverImage}
+                    alt={blog.title}
+                    className="w-full h-40 object-cover bg-black group-hover:opacity-95 transition-opacity"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                </div>
                 <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
-                  <div>
+                  <div onClick={() => setActiveReaderBlog(blog)} className="cursor-pointer">
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#C5A059]">{blog.sourceName}</span>
                       <span className="text-[10px] text-gray-400 font-mono">{blog.date}</span>
                     </div>
-                    <h4 className="text-xs font-bold text-gray-900 line-clamp-2">{blog.title}</h4>
+                    <h4 className="text-xs font-bold text-gray-900 line-clamp-2 hover:text-[#9c7830]">{blog.title}</h4>
                     <p className="text-[11px] text-gray-600 mt-1.5 line-clamp-3">{blog.excerpt}</p>
                   </div>
-                  <div className="pt-2 border-t border-gray-200 flex items-center justify-between text-[10px] gap-2">
+                  <div className="pt-2 border-t border-gray-200 flex items-center justify-between text-[10px] gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveReaderBlog(blog)}
+                      className="px-2 py-1 rounded bg-[#C5A059] hover:bg-[#b58f47] text-black font-extrabold cursor-pointer"
+                    >
+                      Read
+                    </button>
                     <button
                       type="button"
                       onClick={() => handlePublishToBlogs(blog)}
                       className="px-2 py-1 rounded bg-gray-900 hover:bg-black text-white font-bold cursor-pointer"
                     >
-                      + Add to Blogs
+                      {publishedIds.has(blog.id) || blog.autoStored ? '✓ In Blogs' : '+ Store'}
                     </button>
                     <a
                       href={blog.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-bold text-blue-600 hover:underline"
+                      className="font-bold text-blue-600 hover:underline ml-auto"
                     >
-                      Official Source &rarr;
+                      Source ↗
                     </a>
                   </div>
                 </div>
