@@ -17,11 +17,7 @@ export default function SuperAdminEsportsNews({ showToast }) {
   const [loading, setLoading] = useState(false);
   const [lastGeneratedAt, setLastGeneratedAt] = useState(null);
 
-  const apiBase =
-    import.meta.env.VITE_API_URL ||
-    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? '/api'
-      : 'https://li-be.onrender.com/api');
+  const apiBase = '/api';
 
   const syncToLocalBlogArchive = (articles) => {
     try {
@@ -58,16 +54,11 @@ export default function SuperAdminEsportsNews({ showToast }) {
   };
 
   const runWebResearch = async (queryOverride = null, sendReminder = false) => {
+    const isCustomSearch = queryOverride !== null;
     const activeQ = (queryOverride ?? searchQuery).trim() || 'esports BGMI PUBG Valorant Chess.com PC games';
     setLoading(true);
     try {
-      const visualFeeds = [
-        { url: 'https://www.dexerto.com/esports/feed/', sourceName: 'Dexerto Esports', engine: 'Official Web' },
-        { url: 'https://www.pcgamer.com/rss/', sourceName: 'PC Gamer', engine: 'PC Games' },
-        { url: 'https://www.talkesport.com/feed/', sourceName: 'TalkEsport', engine: 'India Esports' }
-      ];
-
-      const [webResearchRes, backendRes, visualResps] = await Promise.all([
+      const [webResearchRes, backendRes] = await Promise.all([
         fetch(`${apiBase}/ai-fetch/web-research`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -75,23 +66,17 @@ export default function SuperAdminEsportsNews({ showToast }) {
         })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
-        fetch(`${apiBase}/ai-fetch/esports-news${sendReminder ? '?refresh=1' : ''}`)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-        Promise.all(
-          visualFeeds.map((f) =>
-            fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`)
+        isCustomSearch
+          ? Promise.resolve(null)
+          : fetch(`${apiBase}/ai-fetch/esports-news${sendReminder ? '?refresh=1' : ''}`)
               .then((r) => (r.ok ? r.json() : null))
-              .then((d) => ({ d, ...f }))
-              .catch(() => ({ d: null, ...f }))
-          )
-        )
+              .catch(() => null)
       ]);
 
       const items = [];
       const seenImages = new Set();
 
-      // 1. Live Web Research results (Google, Bing, Yahoo + official sites) with verified cover images & auto-stored to DB
+      // 1. Live Web Research results (Google, Bing, Yahoo) for the exact query with verified cover images & auto-stored to DB
       if (webResearchRes?.success && Array.isArray(webResearchRes.results)) {
         webResearchRes.results.forEach((b) => {
           const key = String(b.coverImage || '').split('?')[0].toLowerCase().trim();
@@ -102,8 +87,8 @@ export default function SuperAdminEsportsNews({ showToast }) {
         });
       }
 
-      // 2. Stored backend esports blogs
-      if (backendRes?.success && Array.isArray(backendRes.blogs)) {
+      // 2. Stored backend esports blogs (only on initial load or if custom search returned empty)
+      if ((!isCustomSearch || items.length === 0) && backendRes?.success && Array.isArray(backendRes.blogs)) {
         backendRes.blogs.forEach((b) => {
           const key = String(b.coverImage || '').split('?')[0].toLowerCase().trim();
           if (key && !seenImages.has(key)) {
@@ -112,37 +97,6 @@ export default function SuperAdminEsportsNews({ showToast }) {
           }
         });
       }
-
-      // 3. Direct RSS visual fallback
-      visualResps.forEach(({ d, sourceName }) => {
-        if (d?.status === 'ok' && Array.isArray(d.items)) {
-          d.items.forEach((it, idx) => {
-            const imgMatch = (it.content || it.description || '').match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
-            const cover =
-              (it.thumbnail && it.thumbnail.startsWith('http') ? it.thumbnail : '') ||
-              (it.enclosure?.link && it.enclosure.link.startsWith('http') ? it.enclosure.link : '') ||
-              (imgMatch ? imgMatch[1] : '');
-            const imgKey = cover.split('?')[0].toLowerCase().trim();
-            const body = String(it.description || it.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-            if (cover && !seenImages.has(imgKey) && it.title && body.length >= 40) {
-              seenImages.add(imgKey);
-              items.push({
-                id: `rss_${sourceName}_${idx}_${it.guid || it.link}`,
-                title: it.title,
-                sourceName,
-                sourceUrl: it.link,
-                coverImage: cover,
-                excerpt: body.slice(0, 180) + (body.length > 180 ? '...' : ''),
-                content: body,
-                publishedAt: it.pubDate ? new Date(it.pubDate).toISOString() : new Date().toISOString(),
-                date: it.pubDate
-                  ? new Date(it.pubDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                  : 'Today'
-              });
-            }
-          });
-        }
-      });
 
       items.sort((a, b) => (new Date(b.publishedAt || b.date || 0).getTime() || 0) - (new Date(a.publishedAt || a.date || 0).getTime() || 0));
 
@@ -165,8 +119,12 @@ export default function SuperAdminEsportsNews({ showToast }) {
           })
         }).catch(() => {});
         showToast?.(`📰 Fetched & stored ${items.length} verified articles with cover images to Blogs!`);
-      } else if (queryOverride !== null && items.length > 0) {
-        showToast?.(`✓ Found & synced ${items.length} articles with cover images to Blogs`);
+      } else if (isCustomSearch) {
+        if (items.length > 0) {
+          showToast?.(`✓ Found & stored ${items.length} new articles for "${activeQ}" in Blogs!`);
+        } else {
+          showToast?.(`No articles with cover images found for "${activeQ}". Try another keyword.`);
+        }
       }
     } catch (err) {
       showToast?.('Failed to run Web Researcher query');

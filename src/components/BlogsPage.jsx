@@ -27,11 +27,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
   });
 
   useEffect(() => {
-    const apiBase =
-      import.meta.env.VITE_API_URL ||
-      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? '/api'
-        : 'https://li-be.onrender.com/api');
+    const apiBase = '/api';
 
     const mergeAndStore = (mapped) => {
       if (!Array.isArray(mapped) || mapped.length === 0) return;
@@ -138,6 +134,8 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       try {
         const saved = JSON.parse(localStorage.getItem('lt_custom_blogs') || '[]');
         if (Array.isArray(saved)) setCustomBlogs(saved);
+        const archived = JSON.parse(localStorage.getItem('lt_archived_news_blogs') || '[]');
+        if (Array.isArray(archived)) setDailyNewsBlogs(archived);
       } catch (e) {}
       setBlogSyncTick((n) => n + 1);
     };

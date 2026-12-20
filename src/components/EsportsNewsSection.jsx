@@ -4,11 +4,7 @@ export default function EsportsNewsSection({ onNavigate }) {
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const apiBase =
-    import.meta.env.VITE_API_URL ||
-    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? '/api'
-      : 'https://li-be.onrender.com/api');
+  const apiBase = '/api';
 
   useEffect(() => {
     const loadFallbackNews = async () => {
