@@ -6,6 +6,10 @@
       "destination": "/api/auth?action=:action*"
     },
     {
+      "source": "/api/ai-fetch/:action*",
+      "destination": "/api/notify-email?aiFetchAction=:action*"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

@@ -113,6 +113,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
               content: b.content,
               backlinks: b.sourceUrl ? [{ label: b.sourceName || 'Official Source', url: b.sourceUrl }] : [],
               publishedAt: b.publishedAt || b.fetchedAt || new Date().toISOString(),
+              fetchedAt: b.fetchedAt || b.publishedAt || new Date().toISOString(),
               date: b.date,
               author: b.author || 'Esports News AI'
             };
@@ -170,8 +171,8 @@ export default function BlogsPage({ onNavigate, currentUser }) {
         return true;
       })
       .sort((a, b) => {
-        const ta = new Date(a.publishedAt || a.date || 0).getTime() || 0;
-        const tb = new Date(b.publishedAt || b.date || 0).getTime() || 0;
+        const ta = new Date(a.fetchedAt || a.publishedAt || a.date || 0).getTime() || 0;
+        const tb = new Date(b.fetchedAt || b.publishedAt || b.date || 0).getTime() || 0;
         return tb - ta;
       });
   }, [dailyNewsBlogs, customBlogs, blogSyncTick]);
@@ -231,6 +232,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       year: newYear,
       category: 'Community & Official Post',
       publishedAt: new Date().toISOString(),
+      fetchedAt: new Date().toISOString(),
       date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       author: currentUser?.name || currentUser?.username || 'LT.IN Contributor',
       readTime: '3 min read',

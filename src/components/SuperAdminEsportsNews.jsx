@@ -36,7 +36,8 @@ export default function SuperAdminEsportsNews({ showToast }) {
           summary: b.excerpt,
           content: b.content || b.excerpt,
           backlinks: b.sourceUrl ? [{ label: b.sourceName || 'Official Source', url: b.sourceUrl }] : [],
-          publishedAt: b.publishedAt || new Date().toISOString(),
+          publishedAt: b.publishedAt || b.fetchedAt || new Date().toISOString(),
+          fetchedAt: b.fetchedAt || new Date().toISOString(),
           date: b.date || new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
           author: b.author || 'Web Researcher'
         };
@@ -98,7 +99,7 @@ export default function SuperAdminEsportsNews({ showToast }) {
         });
       }
 
-      items.sort((a, b) => (new Date(b.publishedAt || b.date || 0).getTime() || 0) - (new Date(a.publishedAt || a.date || 0).getTime() || 0));
+      items.sort((a, b) => (new Date(b.fetchedAt || b.publishedAt || b.date || 0).getTime() || 0) - (new Date(a.fetchedAt || a.publishedAt || a.date || 0).getTime() || 0));
 
       setBlogs(items);
       setLastGeneratedAt(new Date().toISOString());
