@@ -82,6 +82,7 @@ export default function BlogsPage({ onNavigate, currentUser }) {
                   summary: body.slice(0, 180) + (body.length > 180 ? '...' : ''),
                   content: body,
                   backlinks: it.link ? [{ label: sourceName, url: it.link }] : [],
+                  publishedAt: it.pubDate ? new Date(it.pubDate).toISOString() : new Date().toISOString(),
                   date: it.pubDate ? new Date(it.pubDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today',
                   author: `${sourceName} Official Feed`
                 });
@@ -97,20 +98,29 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       .then((r) => (r.ok ? r.json() : null))
       .then(async (data) => {
         if (data?.success && Array.isArray(data.blogs) && data.blogs.length > 0) {
-          const mapped = data.blogs.map((b) => ({
-            id: b.id,
-            title: b.title,
-            game: (b.sourceName || '').toLowerCase().includes('chess') ? 'Chess.com' : 'BGMI',
-            year: String(new Date().getFullYear()),
-            category: 'Official Esports News',
-            image: b.coverImage,
-            extraImages: b.extraImages || [],
-            summary: b.excerpt,
-            content: b.content,
-            backlinks: b.sourceUrl ? [{ label: b.sourceName || 'Official Source', url: b.sourceUrl }] : [],
-            date: b.date,
-            author: b.author || 'Esports News AI'
-          }));
+          const mapped = data.blogs.map((b) => {
+            const src = (b.sourceName || '').toLowerCase();
+            const inferredGame = src.includes('chess')
+              ? 'Chess.com'
+              : src.includes('pc gamer')
+                ? 'PC Games'
+                : 'BGMI';
+            return {
+              id: b.id,
+              title: b.title,
+              game: inferredGame,
+              year: String(new Date().getFullYear()),
+              category: 'Official Esports News',
+              image: b.coverImage,
+              extraImages: b.extraImages || [],
+              summary: b.excerpt,
+              content: b.content,
+              backlinks: b.sourceUrl ? [{ label: b.sourceName || 'Official Source', url: b.sourceUrl }] : [],
+              publishedAt: b.publishedAt || b.fetchedAt || new Date().toISOString(),
+              date: b.date,
+              author: b.author || 'Esports News AI'
+            };
+          });
           mergeAndStore(mapped);
         } else {
           await loadOfficialNewsFallback();
@@ -153,13 +163,19 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       .filter((b) => b && b.id && !deletedSet.has(b.id))
       .map((b) => (blogEdits[b.id] ? { ...b, ...blogEdits[b.id] } : b));
     const seenImages = new Set();
-    return merged.filter((b) => {
-      if (!b || !b.image) return false;
-      const imgKey = String(b.image).split('?')[0].toLowerCase().trim();
-      if (!imgKey || seenImages.has(imgKey)) return false;
-      seenImages.add(imgKey);
-      return true;
-    });
+    return merged
+      .filter((b) => {
+        if (!b || !b.image) return false;
+        const imgKey = String(b.image).split('?')[0].toLowerCase().trim();
+        if (!imgKey || seenImages.has(imgKey)) return false;
+        seenImages.add(imgKey);
+        return true;
+      })
+      .sort((a, b) => {
+        const ta = new Date(a.publishedAt || a.date || 0).getTime() || 0;
+        const tb = new Date(b.publishedAt || b.date || 0).getTime() || 0;
+        return tb - ta;
+      });
   }, [dailyNewsBlogs, customBlogs, blogSyncTick]);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -216,7 +232,8 @@ export default function BlogsPage({ onNavigate, currentUser }) {
       game: newGame,
       year: newYear,
       category: 'Community & Official Post',
-      publishedAt: new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+      publishedAt: new Date().toISOString(),
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       author: currentUser?.name || currentUser?.username || 'LT.IN Contributor',
       readTime: '3 min read',
       image: '/assets/tournament_bgmi_showdown_4k.jpg',
