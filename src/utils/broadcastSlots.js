@@ -1,5 +1,6 @@
 import { validateLiveStreamUrl, getYouTubeEmbedUrl } from './urlValidator';
 import { saveCloudCardSlot } from '../services/cloudSync';
+import { emitRealtimeEvent } from './realtimeSync';
 
 export const DEFAULT_CARD_SLOTS = [
   {
@@ -148,6 +149,7 @@ export function saveCardSlot(slotNumber, streamData) {
     window.dispatchEvent(new Event('lt_stream_updated'));
     window.dispatchEvent(new Event('lt_broadcast_approved'));
     window.dispatchEvent(new Event('storage'));
+    emitRealtimeEvent('STREAM_SLOT_UPDATED', { slotNumber, slotData: updatedSlotObj });
     saveCloudCardSlot(slotNumber, updatedSlotObj).catch(() => {});
   } catch (e) {
     console.warn('[BroadcastSlots] Storage save warning:', e);
@@ -170,13 +172,15 @@ export function resetCardSlot(slotNumber) {
     } else {
       localStorage.removeItem('lt_approved_live_stream');
     }
+    const resetObj = {
+      ...DEFAULT_CARD_SLOTS[slotNumber - 1],
+      updatedAt: new Date().toISOString()
+    };
     window.dispatchEvent(new Event('lt_stream_updated'));
     window.dispatchEvent(new Event('lt_broadcast_approved'));
     window.dispatchEvent(new Event('storage'));
-    saveCloudCardSlot(slotNumber, {
-      ...DEFAULT_CARD_SLOTS[slotNumber - 1],
-      updatedAt: new Date().toISOString()
-    }).catch(() => {});
+    emitRealtimeEvent('STREAM_SLOT_UPDATED', { slotNumber, slotData: resetObj });
+    saveCloudCardSlot(slotNumber, resetObj).catch(() => {});
   } catch (e) {
     console.warn('[BroadcastSlots] Reset warning:', e);
   }

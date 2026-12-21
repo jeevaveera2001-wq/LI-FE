@@ -355,77 +355,18 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
         } catch (e) {}
       }
 
-      // Merge and deduplicate by item ID or streamUrl
+      // Merge and deduplicate strictly by normalized streamUrl and id — ONLY genuine user-submitted stream requests
       const map = new Map();
+      const seenUrls = new Set();
       [...list1, ...list2].forEach(item => {
-        if (item && (item.id || item.streamUrl) && !declinedIds.has(item.id) && !isMockEntry(item)) {
-          const key = item.id || item.streamUrl;
-          map.set(key, item);
-        }
+        if (!item || !item.streamUrl || declinedIds.has(item.id) || isMockEntry(item)) return;
+        const normUrl = String(item.streamUrl).trim().toLowerCase();
+        if (declinedIds.has(normUrl) || seenUrls.has(normUrl)) return;
+        const hasAuthUser = Boolean(item.email || item.userEmail || item.userId || item.creator || item.organizerName);
+        if (!hasAuthUser || item.isUserSubmitted === false) return;
+        seenUrls.add(normUrl);
+        map.set(item.id || normUrl, item);
       });
-
-      // Also ensure live stream URL submitted from User Dashboard is captured
-      const userStreamUrl = localStorage.getItem('lt_user_live_stream_url');
-      if (userStreamUrl && userStreamUrl.trim()) {
-        const val = validateLiveStreamUrl(userStreamUrl);
-        if (val.isValid && !declinedIds.has('bcast_user_active') && !declinedIds.has(val.normalizedUrl)) {
-          const alreadyExists = Array.from(map.values()).some(b => b.streamUrl === val.normalizedUrl);
-          if (!alreadyExists) {
-            map.set('user_live_stream_active', {
-              id: 'bcast_user_active',
-              title: 'Competitor Match Live Broadcast',
-              tournament: 'Live Stream Arena Feed',
-              streamUrl: val.normalizedUrl,
-              organizerName: 'Competitor Streamer',
-              creator: 'Competitor Streamer',
-              channel: 'YouTube Live Stream',
-              requestedSlot: 'Prime Live Stream Feed',
-              language: 'Hindi / English',
-              status: 'PENDING',
-              submittedAt: new Date().toISOString(),
-              isUserSubmitted: true
-            });
-          }
-        }
-      }
-
-      // Also capture stream links attached to tournaments or scrims
-      const checkTourneys = (storageKey) => {
-        const raw = localStorage.getItem(storageKey);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              parsed.forEach(t => {
-                const sUrl = t.channelLink || t.liveUrl || t.streamUrl;
-                const matchBcastId = `bcast_match_${t.id}`;
-                if (sUrl && sUrl.trim() && !declinedIds.has(matchBcastId) && !isMockEntry(t)) {
-                  const val = validateLiveStreamUrl(sUrl);
-                  if (val.isValid && !declinedIds.has(val.normalizedUrl) && !Array.from(map.values()).some(b => b.streamUrl === val.normalizedUrl)) {
-                    map.set(matchBcastId, {
-                      id: matchBcastId,
-                      title: `${t.title || 'Tournament'} - Official Stream`,
-                      tournament: t.title || 'Tournament Match',
-                      streamUrl: val.normalizedUrl,
-                      organizerName: t.organizerName || t.creator || 'Tournament Host',
-                      creator: t.organizerName || t.creator || 'Tournament Host',
-                      channel: `${t.organizerName || 'Host'} Official Live`,
-                      requestedSlot: 'Tournament Match Broadcast',
-                      language: 'Hindi / English',
-                      status: 'PENDING',
-                      submittedAt: t.createdAt || new Date().toISOString(),
-                      isUserSubmitted: true
-                    });
-                  }
-                }
-              });
-            }
-          } catch (e) {}
-        }
-      };
-      checkTourneys('lt_admin_hosting_requests');
-      checkTourneys('lt_user_hosted_tourneys');
-      checkTourneys('lt_admin_scrims_requests');
 
       return Array.from(map.values());
     } catch (e) {
@@ -681,15 +622,19 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
 
         // Active Cloud Database Sync for Broadcast Requests across all devices and sessions
         fetchCloudBroadcastRequests().then(cloudRequests => {
-          if (Array.isArray(cloudRequests) && cloudRequests.length > 0) {
+          if (Array.isArray(cloudRequests)) {
             setBroadcastRequests(prev => {
               const map = new Map();
-              cloudRequests.forEach(r => {
-                if (r && (r.id || r.streamUrl)) map.set(r.id || r.streamUrl, r);
-              });
-              prev.forEach(r => {
-                const k = r.id || r.streamUrl;
-                if (!map.has(k)) map.set(k, r);
+              const seenUrls = new Set();
+              const declinedIds = new Set(getDeclinedBroadcastIds());
+              [...cloudRequests, ...prev].forEach(r => {
+                if (!r || !r.streamUrl || declinedIds.has(r.id) || isMockEntry(r)) return;
+                const normUrl = String(r.streamUrl).trim().toLowerCase();
+                if (declinedIds.has(normUrl) || seenUrls.has(normUrl)) return;
+                const hasAuthUser = Boolean(r.email || r.userEmail || r.userId || r.creator || r.organizerName);
+                if (!hasAuthUser || r.isUserSubmitted === false) return;
+                seenUrls.add(normUrl);
+                map.set(r.id || normUrl, r);
               });
               return Array.from(map.values());
             });
@@ -5210,8 +5155,8 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
               </div>
             </div>
 
-            {/* PROMINENT PENDING STREAMER REQUESTS BANNER/GRID (SHOWN ALWAYS IF ANY REQUESTS EXIST) */}
-            {broadcastRequests.length > 0 && (
+            {/* PROMINENT PENDING STREAMER REQUESTS BANNER/GRID (hidden when already viewing Requests tab to avoid duplicates) */}
+            {broadcastRequests.length > 0 && broadcastActiveTab !== 'requests' && (
               <div className="p-4 rounded-xl bg-amber-50/80 border-2 border-amber-300 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">

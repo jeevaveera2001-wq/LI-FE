@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getYouTubeEmbedUrl } from '../utils/urlValidator';
 import { getCardSlotsFromStorage } from '../utils/broadcastSlots';
 import { fetchCloudCardSlots } from '../services/cloudSync';
+import { subscribeRealtimeEvents } from '../utils/realtimeSync';
 
 export default function HostTournamentsSection({ onNavigate, currentUser }) {
   const [cardSlots, setCardSlots] = useState(() => getCardSlotsFromStorage());
@@ -9,53 +10,20 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
   useEffect(() => {
     const apiBase = '/api';
 
-    const mergeWithDefaultsAndHourlyAi = async (cloudSlots) => {
+    const mergeWithDefaultsAndCloud = async (cloudSlots) => {
       const defaults = getCardSlotsFromStorage();
       let baseSlots = defaults;
       if (Array.isArray(cloudSlots) && cloudSlots.length === 4) {
         baseSlots = cloudSlots.map((slot, idx) => {
-          const localSlot = defaults[idx];
-          const localTs = localSlot?.updatedAt ? new Date(localSlot.updatedAt).getTime() : 0;
-          const cloudTs = slot?.updatedAt ? new Date(slot.updatedAt).getTime() : 0;
-          if (localSlot && !localSlot.isDefault && localTs >= cloudTs) {
-            return localSlot;
-          }
           if (slot && slot.url && slot.url.trim() !== '' && !slot.isUnavailable) {
-            return { ...slot, slot: idx + 1 };
+            return { ...slot, slot: idx + 1, isUnavailable: false, isDefault: false };
           }
-          return localSlot;
+          return defaults[idx];
         });
+        try {
+          localStorage.setItem('lt_approved_broadcasts', JSON.stringify(baseSlots));
+        } catch (e) {}
       }
-
-      // Fetch hourly AI live streams for any non-paid / non-manual slots
-      try {
-        const resp = await fetch(`${apiBase}/ai-fetch/social-research/latest`);
-        if (resp.ok) {
-          const data = await resp.json();
-          const liveAi = Array.isArray(data?.results)
-            ? data.results.filter((r) => r && r.platform === 'youtube' && r.url)
-            : [];
-          let aiIdx = 0;
-          baseSlots = baseSlots.map((slot) => {
-            const isPaidStatic = slot && slot.url && !slot.isDefault && !slot.isAiAuto;
-            if (isPaidStatic) return slot; // Paid subscription / admin-assigned slots stay static
-            const nextAi = liveAi[aiIdx];
-            if (!nextAi) return slot;
-            aiIdx += 1;
-            return {
-              ...slot,
-              title: nextAi.title,
-              url: nextAi.url,
-              channelName: nextAi.channelName,
-              organizer: nextAi.channelName,
-              thumbnail: nextAi.thumbnail,
-              isDefault: false,
-              isUnavailable: false,
-              isAiAuto: true
-            };
-          });
-        }
-      } catch (e) {}
 
       setCardSlots(baseSlots);
     };
@@ -63,23 +31,34 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
     const refreshSlots = () => {
       setCardSlots(getCardSlotsFromStorage());
       fetchCloudCardSlots()
-        .then((slots) => mergeWithDefaultsAndHourlyAi(slots))
-        .catch(() => mergeWithDefaultsAndHourlyAi(null));
+        .then((slots) => mergeWithDefaultsAndCloud(slots))
+        .catch(() => mergeWithDefaultsAndCloud(null));
     };
 
     refreshSlots();
-    const hourlyTimer = setInterval(refreshSlots, 60 * 60 * 1000);
+    const syncTimer = setInterval(refreshSlots, 5 * 1000);
+    const unsubscribeRealtime = subscribeRealtimeEvents((msg) => {
+      if (msg && (msg.eventName === 'STREAM_SLOT_UPDATED' || msg.eventName === 'BROADCAST_REQUESTED')) {
+        refreshSlots();
+      }
+    });
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible') refreshSlots();
+    };
 
     window.addEventListener('storage', refreshSlots);
     window.addEventListener('lt_tournament_hosted', refreshSlots);
     window.addEventListener('lt_stream_updated', refreshSlots);
     window.addEventListener('lt_broadcast_approved', refreshSlots);
+    document.addEventListener('visibilitychange', onVisChange);
     return () => {
-      clearInterval(hourlyTimer);
+      clearInterval(syncTimer);
+      if (typeof unsubscribeRealtime === 'function') unsubscribeRealtime();
       window.removeEventListener('storage', refreshSlots);
       window.removeEventListener('lt_tournament_hosted', refreshSlots);
       window.removeEventListener('lt_stream_updated', refreshSlots);
       window.removeEventListener('lt_broadcast_approved', refreshSlots);
+      document.removeEventListener('visibilitychange', onVisChange);
     };
   }, []);
 
