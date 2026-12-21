@@ -7,21 +7,23 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
   const [cardSlots, setCardSlots] = useState(() => getCardSlotsFromStorage());
 
   useEffect(() => {
-    const apiBase =
-      import.meta.env.VITE_API_URL ||
-      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? '/api'
-        : 'https://li-be.onrender.com/api');
+    const apiBase = '/api';
 
     const mergeWithDefaultsAndHourlyAi = async (cloudSlots) => {
       const defaults = getCardSlotsFromStorage();
       let baseSlots = defaults;
       if (Array.isArray(cloudSlots) && cloudSlots.length === 4) {
         baseSlots = cloudSlots.map((slot, idx) => {
-          if (slot && slot.url && slot.url.trim() !== '' && !slot.isUnavailable) {
-            return slot;
+          const localSlot = defaults[idx];
+          const localTs = localSlot?.updatedAt ? new Date(localSlot.updatedAt).getTime() : 0;
+          const cloudTs = slot?.updatedAt ? new Date(slot.updatedAt).getTime() : 0;
+          if (localSlot && !localSlot.isDefault && localTs >= cloudTs) {
+            return localSlot;
           }
-          return defaults[idx];
+          if (slot && slot.url && slot.url.trim() !== '' && !slot.isUnavailable) {
+            return { ...slot, slot: idx + 1 };
+          }
+          return localSlot;
         });
       }
 
@@ -111,6 +113,7 @@ export default function HostTournamentsSection({ onNavigate, currentUser }) {
                 src={embedUrl}
                 title={slotItem.title || `Slot ${slotNumber} Video`}
                 className="w-full h-full border-0"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />

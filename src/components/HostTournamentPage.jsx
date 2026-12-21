@@ -58,17 +58,58 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
     )
   );
 
+  const getActiveBroadcastPlan = () => {
+    try {
+      const tierSaved = (localStorage.getItem('lt_user_broadcast_plan_tier') || '').toUpperCase();
+      const passName = (
+        currentUser?.broadcastPass ||
+        localStorage.getItem('lt_user_broadcast_pass') ||
+        ''
+      ).toUpperCase();
+      if (tierSaved === 'PRO_MAX' || passName.includes('MAX')) {
+        return { tier: 'PRO_MAX', label: 'Pro Max', freeSlotsLimit: 50, discountPct: 100 };
+      }
+      if (tierSaved === 'PRO_PLUS' || passName.includes('PLUS')) {
+        return { tier: 'PRO_PLUS', label: 'Pro Plus', freeSlotsLimit: 35, discountPct: 75 };
+      }
+      if (tierSaved === 'PRO' || passName.includes('PRO')) {
+        return { tier: 'PRO', label: 'Pro', freeSlotsLimit: 25, discountPct: 50 };
+      }
+    } catch (e) {}
+    return { tier: null, label: null, freeSlotsLimit: 25, discountPct: 0 };
+  };
+
+  const activePlan = getActiveBroadcastPlan();
+  const computePlanAwareFee = (slotsCount, isChess, isScrim, isFreeEntry) => {
+    if (isSuperAdmin) return 0;
+    const baseLimit = activePlan.freeSlotsLimit || 25;
+    const extraBlocks = Math.ceil(Math.max(0, slotsCount - baseLimit) / 5);
+    let rawFee = isChess
+      ? Math.ceil(slotsCount / 5) * 10
+      : (isScrim ? 50 + extraBlocks * 25 : 10 + extraBlocks * 10);
+
+    if (activePlan.tier === 'PRO_MAX') {
+      // Pro Max: 100% free up to 50 slots; beyond 50 slots only extra slot blocks apply
+      if (slotsCount <= 50) return 0;
+      return isChess ? extraBlocks * 10 : extraBlocks * (isScrim ? 25 : 10);
+    }
+    if (activePlan.tier === 'PRO_PLUS') {
+      // Pro Plus: 75% off + up to 35 slots free base
+      rawFee = Math.round(rawFee * 0.25);
+    } else if (activePlan.tier === 'PRO') {
+      // Pro: 50% off + up to 25 slots free base
+      rawFee = Math.round(rawFee * 0.5);
+    } else if (isFreeEntry) {
+      rawFee = Math.round(rawFee * 0.5);
+    }
+    return rawFee;
+  };
+
   const numericSlotsPreview = Math.max(1, Number(slotsQuantity) || 25);
-  const extraFiveBlocks = Math.ceil(Math.max(0, numericSlotsPreview - 25) / 5);
   const isScrimType = eventType === 'SCRIM';
   const isChessSelected = selectedGame === 'Chess' || (selectedGame === 'Other' && customGame.toLowerCase().includes('chess'));
   const isFreeEntrySelected = entryType === 'FREE';
-  const baseHostingFeePreview = isChessSelected
-    ? Math.ceil(numericSlotsPreview / 5) * 10
-    : (isScrimType ? 50 + extraFiveBlocks * 25 : 10 + extraFiveBlocks * 10);
-  const calculatedHostingFee = isSuperAdmin
-    ? 0
-    : (isFreeEntrySelected ? Math.round(baseHostingFeePreview * 0.5) : baseHostingFeePreview);
+  const calculatedHostingFee = computePlanAwareFee(numericSlotsPreview, isChessSelected, isScrimType, isFreeEntrySelected);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,12 +119,7 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
     const numericSlots = Math.max(1, Number(slotsQuantity) || 25);
     const isChessGame = finalGame.toLowerCase().includes('chess');
     const isFreeEntry = entryType === 'FREE';
-    const rawHostingFee = isChessGame
-      ? Math.ceil(numericSlots / 5) * 10
-      : ((eventType === 'SCRIM' ? 50 : 10) + Math.ceil(Math.max(0, numericSlots - 25) / 5) * (eventType === 'SCRIM' ? 25 : 10));
-    const hostingFee = isSuperAdmin
-      ? 0
-      : (isFreeEntry ? Math.round(rawHostingFee * 0.5) : rawHostingFee);
+    const hostingFee = computePlanAwareFee(numericSlots, isChessGame, eventType === 'SCRIM', isFreeEntry);
 
     if (!title.trim()) {
       setErrorMsg('Please enter a tournament title.');
@@ -446,6 +482,8 @@ export default function HostTournamentPage({ currentUser, onNavigate }) {
                   <span className="text-[10px] text-amber-700 font-semibold mt-1 block">
                     {isSuperAdmin
                       ? 'Super Admin: ₹0 Free Hosting'
+                      : activePlan.tier
+                      ? `${activePlan.label} Plan Active: ${activePlan.discountPct}% OFF • Up to ${activePlan.freeSlotsLimit} slots free (Current Fee: ₹${calculatedHostingFee})`
                       : isChessSelected
                       ? `Chess: ₹10 for every 5 slots (Current Fee: ₹${calculatedHostingFee})`
                       : isScrimType

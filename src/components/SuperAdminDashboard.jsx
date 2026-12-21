@@ -6845,15 +6845,40 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                   {/* 5. Broadcast Pass: Streamer Pro */}
                   <div className="bg-white p-3.5 rounded-xl border border-amber-200/80 shadow-xs space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-gray-800">Broadcast Pass: Pro (15d)</label>
-                      <span className="text-[10px] font-mono text-gray-400">Default: ₹549</span>
+                      <label className="text-[11px] font-bold text-gray-800">Broadcast Pass: Pro (30d)</label>
+                      <span className="text-[10px] font-mono text-gray-400">Default: ₹499 + GST</span>
                     </div>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-gray-500 text-xs">₹</span>
                       <input
                         type="number"
                         min="0"
-                        value={platformSettings.pricing?.broadcastPassPro ?? 549}
+                        value={platformSettings.pricing?.broadcastPassWeekly ?? 499}
+                        onChange={(e) => setPlatformSettings({
+                          ...platformSettings,
+                          pricing: {
+                            ...platformSettings.pricing,
+                            broadcastPassWeekly: Number(e.target.value)
+                          }
+                        })}
+                        className="w-full pl-7 pr-3 py-2 rounded-lg bg-gray-50 border border-gray-300 text-xs font-mono font-bold text-gray-900 focus:outline-none focus:border-[#C5A059] focus:bg-white transition-all"
+                      />
+                    </div>
+                    <p className="text-[10px] text-gray-500">50% OFF matches/scrims &bull; Up to 25 slots free.</p>
+                  </div>
+
+                  {/* 5. Broadcast Pass: Pro Plus */}
+                  <div className="bg-white p-3.5 rounded-xl border border-amber-200/80 shadow-xs space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-bold text-gray-800">Broadcast Pass: Pro Plus (30d)</label>
+                      <span className="text-[10px] font-mono text-gray-400">Default: ₹999 + GST</span>
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-gray-500 text-xs">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={platformSettings.pricing?.broadcastPassPro ?? 999}
                         onChange={(e) => setPlatformSettings({
                           ...platformSettings,
                           pricing: {
@@ -6864,21 +6889,21 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                         className="w-full pl-7 pr-3 py-2 rounded-lg bg-gray-50 border border-gray-300 text-xs font-mono font-bold text-gray-900 focus:outline-none focus:border-[#C5A059] focus:bg-white transition-all"
                       />
                     </div>
-                    <p className="text-[10px] text-gray-500">15-day verified streamer priority slot pass.</p>
+                    <p className="text-[10px] text-gray-500">75% OFF matches/scrims &bull; Up to 35 slots free.</p>
                   </div>
 
-                  {/* 6. Broadcast Pass: Season Legend / Monthly */}
+                  {/* 6. Broadcast Pass: Pro Max */}
                   <div className="bg-white p-3.5 rounded-xl border border-amber-200/80 shadow-xs space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-gray-800">Broadcast Pass: Monthly (30d)</label>
-                      <span className="text-[10px] font-mono text-gray-400">Default: ₹999</span>
+                      <label className="text-[11px] font-bold text-gray-800">Broadcast Pass: Pro Max (30d)</label>
+                      <span className="text-[10px] font-mono text-gray-400">Default: ₹1499 + GST</span>
                     </div>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-gray-500 text-xs">₹</span>
                       <input
                         type="number"
                         min="0"
-                        value={platformSettings.pricing?.broadcastPassMonthly ?? 999}
+                        value={platformSettings.pricing?.broadcastPassMonthly ?? 1499}
                         onChange={(e) => setPlatformSettings({
                           ...platformSettings,
                           pricing: {
@@ -6889,7 +6914,7 @@ export default function SuperAdminDashboard({ currentUser, onNavigate, onLogout 
                         className="w-full pl-7 pr-3 py-2 rounded-lg bg-gray-50 border border-gray-300 text-xs font-mono font-bold text-gray-900 focus:outline-none focus:border-[#C5A059] focus:bg-white transition-all"
                       />
                     </div>
-                    <p className="text-[10px] text-gray-500">30-day VIP broadcast and premier match hub license.</p>
+                    <p className="text-[10px] text-gray-500">100% FREE tournaments/scrims &bull; Up to 50 slots free.</p>
                   </div>
                 </div>
               </div>

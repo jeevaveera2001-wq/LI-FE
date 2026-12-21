@@ -50,9 +50,14 @@ export function validateLiveStreamUrl(url) {
  * Extracts YouTube Video ID or returns standard embed URL
  */
 export function getYouTubeEmbedUrl(url) {
-  if (!url) return 'https://www.youtube.com/embed/jfKfPfyJRdk';
-  
+  if (!url) return null;
+
   const cleanUrl = url.trim();
+
+  // Channel / handle / custom URLs cannot be embedded directly via /embed/VIDEO_ID
+  if (/youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(cleanUrl) && !/[?&]v=/.test(cleanUrl)) {
+    return null;
+  }
 
   // Match youtu.be/ID
   const shortMatch = cleanUrl.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
@@ -67,7 +72,7 @@ export function getYouTubeEmbedUrl(url) {
   }
 
   // Match /live/ID
-  const liveMatch = cleanUrl.match(/\/live\/([a-zA-Z0-9_-]+)/);
+  const liveMatch = cleanUrl.match(/\/live\/([a-zA-Z0-9_-]{11})/);
   if (liveMatch && liveMatch[1]) {
     return `https://www.youtube.com/embed/${liveMatch[1]}?autoplay=1&mute=1&rel=0`;
   }
@@ -84,6 +89,5 @@ export function getYouTubeEmbedUrl(url) {
     return `https://www.youtube.com/embed/${shortsMatch[1]}?autoplay=1&mute=1&rel=0`;
   }
 
-  // Fallback if video ID isn't 11 chars or channel live:
-  return 'https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1&rel=0';
+  return null;
 }

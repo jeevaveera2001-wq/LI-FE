@@ -1243,11 +1243,19 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
         const expiryDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toLocaleDateString('en-IN', {
           month: 'short', day: 'numeric', year: 'numeric'
         });
+        const upperTier = String(tierName || '').toUpperCase();
+        const planCode = upperTier.includes('MAX') ? 'PRO_MAX' : upperTier.includes('PLUS') ? 'PRO_PLUS' : 'PRO';
+        const freeSlotsLimit = planCode === 'PRO_MAX' ? 50 : planCode === 'PRO_PLUS' ? 35 : 25;
+        const discountPct = planCode === 'PRO_MAX' ? 100 : planCode === 'PRO_PLUS' ? 75 : 50;
+
         setActiveBroadcastPass(`${tierName} (${days} Days)`);
         setBroadcastExpiresAt(expiryDate);
         localStorage.setItem('lt_user_broadcast_pass', `${tierName} (${days} Days)`);
         localStorage.setItem('lt_user_broadcast_expiry', expiryDate);
         localStorage.setItem('lt_user_broadcast_pass_purchased', 'true');
+        localStorage.setItem('lt_user_broadcast_plan_tier', planCode);
+        localStorage.setItem('lt_user_broadcast_free_slots', String(freeSlotsLimit));
+        localStorage.setItem('lt_user_broadcast_discount_pct', String(discountPct));
 
         const newTx = {
           id: 'tx_' + Date.now(),
@@ -3501,7 +3509,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                             </span>
                           </div>
                           <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-                            30-day plan: host live on any 10 days &amp; create unlimited tournaments on any 10 days (slot fees apply; Scrims not included).
+                            30-day plan: <strong>50% OFF</strong> room match, tournament &amp; scrim fees, up to <strong>25 slots free</strong>, &amp; any 10 days live/unlimited hosting.
                           </p>
                         </div>
                         <button
@@ -3526,7 +3534,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                             </span>
                           </div>
                           <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-                            30-day plan: host live on any 20 days &amp; create unlimited tournaments on any 20 days (slot fees apply; Scrims not included).
+                            30-day plan: <strong>75% OFF</strong> room match, tournament &amp; scrim fees, up to <strong>35 slots free</strong>, &amp; any 20 days live/unlimited hosting.
                           </p>
                         </div>
                         <button
@@ -3551,7 +3559,7 @@ export default function UserDashboard({ currentUser, initialTab = 'dashboard', o
                             </span>
                           </div>
                           <p className="text-xs text-gray-600 mt-2 leading-relaxed">
-                            Full 30-day unlimited live hosting, unlimited tournaments &amp; Scrims included for the entire month + verified host badge.
+                            Full 30-day unlimited: <strong>100% FREE</strong> tournaments, scrims &amp; room matches (up to <strong>50 slots free</strong>) + verified host badge.
                           </p>
                         </div>
                         <button
